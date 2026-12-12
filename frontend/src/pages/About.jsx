@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import { siteContent } from '../data/siteContent'
 import { getFadeUp } from '../motion/variants'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import { Landmark, ArrowDown, MapPin, Compass } from 'lucide-react'
+import { Landmark, MapPin, Compass } from 'lucide-react'
 
 // Animated Counter Component
 const ElevationCounter = ({ target }) => {
