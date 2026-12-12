@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Check, Clock, X, Trash2, ShieldAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Clock, ShieldAlert } from 'lucide-react'
 import AnimatedPage from '../../components/layout/AnimatedPage'
 import useOrdersStore from '../../store/ordersStore'
 import toast from 'react-hot-toast'

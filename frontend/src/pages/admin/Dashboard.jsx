@@ -1,4 +1,3 @@
-import React from 'react'
 import { motion } from 'framer-motion'
 import { Users, ShoppingBag, DollarSign, ArrowRight, PackageCheck } from 'lucide-react'
 import AnimatedPage from '../../components/layout/AnimatedPage'
