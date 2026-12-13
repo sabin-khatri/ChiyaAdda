@@ -8,20 +8,26 @@ export const siteContent = {
   },
   about: {
     heroTitle: "Our Story",
-    tagline: "Chiya-Ghar was born from a simple desire: to create a cozy, vibrant corner where the rich traditions of Nepali tea culture could be celebrated in a fresh, modern way.",
+    tagline: "Chiya-Ghar Belbari was born from a simple desire: to create a cozy, vibrant corner where the rich traditions of Nepali tea culture could be celebrated in a fresh, modern way.",
     journeyTitle: "The Journey So Far",
-    journeyParagraph1: "Started in 2020 by a group of passionate tea enthusiasts, Chiya-Ghar began as a humble wooden cart on a busy corner in Thamel. We sourced our tea leaves directly from the misty, high-altitude hills of Ilam, ensuring that every batch brewed carries the true, uncompromised spirit of the Himalayas.",
-    journeyParagraph2: "Today, we've grown into a beloved neighborhood hangout spot for friends, students, and families. But our promise remains exactly the same: premium hand-picked tea leaves, traditional slow-brewing methods, and warm, welcoming hospitality.",
+    journeyParagraph1: "Built for tea lovers in Belbari, Morang, Chiya-Ghar brings the misty, high-altitude hills of Ilam straight to Koshi Province — ensuring every batch brewed carries the true, uncompromised spirit of the Himalayas.",
+    journeyParagraph2: "Today, we've grown into Belbari's favorite neighborhood hangout spot for friends, students, and families. Our promise remains the same: hand-picked tea leaves, traditional slow-brewing methods, and warm local hospitality.",
     promiseTitle: "Our Promise",
-    promiseText: "We promise to never cut corners on quality. Whether it's our slow-crushed ginger, organic honey, or fresh whole milk, we bring you the finest ingredients to brighten your day. Welcome to your home away from home. Welcome to Chiya-Ghar."
+    promiseText: "We promise to never cut corners on quality. Whether it's our slow-crushed ginger, organic honey, or fresh local milk, we bring you the finest ingredients to brighten your day. Welcome to Chiya-Ghar Belbari."
   },
   contact: {
-    address: "Thamel Marg, Kathmandu, Bagmati, Nepal",
-    phone: "+977 1-4212345",
-    phoneAlt: "+977 9801234567",
-    email: "hello@chiyaghar.com",
+    shopName: "Chiya-Ghar Belbari",
+    address: "Belbari Chowk, Morang, Koshi Province, Nepal",
+    phone: "+977 980-0000000",
+    phoneAlt: "+977 021-540000",
+    email: "chiyaghar.belbari@gmail.com",
     hoursWeekday: "Sun - Thu: 7:00 AM - 9:00 PM",
-    hoursWeekend: "Fri - Sat: 7:00 AM - 10:00 PM"
+    hoursWeekend: "Fri - Sat: 7:00 AM - 10:00 PM",
+    panNumber: "",
+    deliveryFee: 50,
+    qrMerchantName: "Chiya Ghar Belbari",
+    qrNote: "Scan Fonepay / eSewa QR and enter your remarks or transaction code.",
+    qrImageUrl: "",
   },
   socials: {
     facebook: "https://facebook.com/chiyaghar",
