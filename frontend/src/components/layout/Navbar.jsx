@@ -1,25 +1,26 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, ShoppingCart, Calendar } from 'lucide-react'
+import { Menu, X, ShoppingCart, Calendar, Languages } from 'lucide-react'
 import { motion, AnimatePresence, animate } from 'framer-motion'
 import useCartStore from '../../store/cartStore'
+import useLangStore from '../../store/langStore'
+import { useT } from '../../data/translations'
 import useBodyScrollLock from '../../hooks/useBodyScrollLock'
 
-const navLinks = [
-  { name: 'Home', path: '/' },
-  { name: 'Menu', path: '/menu' },
-  { name: 'Brew Lab', path: '/brew' },
-  { name: 'Rewards', path: '/rewards' },
-  { name: 'About', path: '/about' },
-  { name: 'Gallery', path: '/gallery' },
-  { name: 'Contact', path: '/contact' },
+const navLinkDefs = [
+  { key: 'home', path: '/' },
+  { key: 'menu', path: '/menu' },
+  { key: 'track', path: '/track' },
+  { key: 'brew', path: '/brew' },
+  { key: 'rewards', path: '/rewards' },
+  { key: 'about', path: '/about' },
+  { key: 'gallery', path: '/gallery' },
+  { key: 'contact', path: '/contact' },
 ]
-function OutlineNavGroup({ isActive }) {
+function OutlineNavGroup({ isActive, navLinks }) {
   const navRef = useRef(null)
   const [hoverX, setHoverX] = useState(null)
-  const location = useLocation()
-
   // Track active index based on route match
   const activeIndex = navLinks.findIndex((link) => isActive(link.path))
 
@@ -178,6 +179,14 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const location = useLocation()
+  const lang = useLangStore((s) => s.lang)
+  const toggleLang = useLangStore((s) => s.toggleLang)
+  const t = useT()
+
+  const navLinks = navLinkDefs.map((def) => ({
+    path: def.path,
+    name: t.nav[def.key],
+  }))
 
   const cartItemsCount = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.quantity, 0)
@@ -228,18 +237,28 @@ const Navbar = () => {
 
           {/* Desktop / large-tablet center nav — bracket outline-trace hover effect */}
           <div className="hidden lg:flex items-center justify-center">
-            <OutlineNavGroup isActive={isActive} />
+            <OutlineNavGroup isActive={isActive} navLinks={navLinks} />
           </div>
 
           {/* Actions */}
           <div className="flex items-center gap-2 sm:gap-3 justify-self-end">
+            <button
+              type="button"
+              onClick={toggleLang}
+              title={lang === 'en' ? 'नेपाली भाषामा हेर्नुहोस्' : 'Switch to English'}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-display font-black bg-chiya-cream/70 border border-chiya-ink/15 text-chiya-ink hover:bg-chiya-yellow/60 transition cursor-pointer"
+            >
+              <Languages size={13} />
+              <span>{lang === 'en' ? 'ने' : 'EN'}</span>
+            </button>
+
             <CartButton count={cartItemsCount} />
 
             <Link
               to="/booking"
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-display font-black bg-chiya-orange hover:bg-chiya-pink text-white rounded-full transition-all shadow-[0_4px_14px_rgba(255,90,31,0.25)] hover:scale-[1.02] active:scale-100"
             >
-              <Calendar size={14} /> Book
+              <Calendar size={14} /> {t.nav.bookTable}
             </Link>
 
             <button

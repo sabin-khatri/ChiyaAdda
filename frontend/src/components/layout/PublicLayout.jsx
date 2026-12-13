@@ -5,6 +5,7 @@ import Footer from './Footer'
 import FloatingSteam from '../ui/FloatingSteam'
 import ThemeSelector from '../shared/ThemeSelector'
 import AmbientSoundboard from '../shared/AmbientSoundboard'
+import InstallPwaBanner from '../shared/InstallPwaBanner'
 import MotionProvider from '../../motion/MotionProvider'
 
 const PublicLayout = () => {
@@ -21,6 +22,7 @@ const PublicLayout = () => {
         </div>
         <ThemeSelector />
         <AmbientSoundboard />
+        <InstallPwaBanner />
       </div>
     </MotionProvider>
   )

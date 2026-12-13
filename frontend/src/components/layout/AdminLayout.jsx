@@ -1,35 +1,21 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { LayoutDashboard, ShoppingCart, Utensils, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, ShoppingCart, Utensils, Calendar, Mail, Settings, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useAuthStore from '../../store/authStore'
 import MotionProvider from '../../motion/MotionProvider'
 
-const AdminLayout = () => {
-  const { isAuthenticated, logout } = useAuthStore()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false)
+const navLinks = [
+  { name: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={18} /> },
+  { name: 'Orders Queue', path: '/admin/orders', icon: <ShoppingCart size={18} /> },
+  { name: 'Table Bookings', path: '/admin/bookings', icon: <Calendar size={18} /> },
+  { name: 'Menu Editor', path: '/admin/menu', icon: <Utensils size={18} /> },
+  { name: 'Promos & Combos', path: '/admin/offers', icon: <Sparkles size={18} /> },
+  { name: 'Inbox', path: '/admin/messages', icon: <Mail size={18} /> },
+  { name: 'Store & Security', path: '/admin/settings', icon: <Settings size={18} /> },
+]
 
-  if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />
-  }
-
-  const handleLogout = () => {
-    navigate('/')
-    setTimeout(() => {
-      logout()
-    }, 100)
-  }
-
-  const navLinks = [
-    { name: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={18} /> },
-    { name: 'Orders Queue', path: '/admin/orders', icon: <ShoppingCart size={18} /> },
-    { name: 'Menu Editor', path: '/admin/menu', icon: <Utensils size={18} /> },
-  ]
-
-  const SidebarContent = ({ collapsed = false }) => (
+const SidebarContent = ({ collapsed = false, location, onNavigate, onLogout }) => (
     <div className="flex flex-col h-full justify-between">
       <div>
         {/* Sidebar Header */}
@@ -41,7 +27,7 @@ const AdminLayout = () => {
               </span>
             </Link>
           )}
-          <button className="md:hidden text-white cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
+          <button className="md:hidden text-white cursor-pointer" onClick={onNavigate}>
             <X size={20} />
           </button>
         </div>
@@ -54,7 +40,7 @@ const AdminLayout = () => {
               <Link 
                 key={link.path}
                 to={link.path} 
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={onNavigate}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all duration-200 ${
                   active 
                     ? 'bg-chiya-orange text-white border-chiya-ink shadow-[2px_2px_0px_0px_var(--color-ink)]' 
@@ -73,7 +59,7 @@ const AdminLayout = () => {
       {/* Exit Button */}
       <div className="p-4 border-t border-white/10">
         <button 
-          onClick={handleLogout}
+          onClick={onLogout}
           title={collapsed ? 'Exit Admin' : ''}
           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent hover:bg-red-500/10 transition-colors text-red-400 hover:text-red-300 ${collapsed ? 'justify-center' : ''}`}
         >
@@ -82,7 +68,21 @@ const AdminLayout = () => {
         </button>
       </div>
     </div>
-  )
+)
+
+const AdminLayout = () => {
+  const { isAuthenticated, logout } = useAuthStore()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false)
+
+  if (!isAuthenticated) return <Navigate to="/admin/login" replace />
+
+  const handleLogout = () => {
+    logout()
+    navigate('/admin/login', { replace: true })
+  }
 
   return (
     <MotionProvider>
@@ -108,7 +108,7 @@ const AdminLayout = () => {
         >
           {isDesktopCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
         </button>
-        <SidebarContent collapsed={isDesktopCollapsed} />
+        <SidebarContent collapsed={isDesktopCollapsed} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
       </motion.aside>
 
       {/* Mobile Drawer Overlay */}
@@ -129,7 +129,7 @@ const AdminLayout = () => {
               transition={{ type: 'tween', duration: 0.3 }}
               className="fixed inset-y-0 left-0 w-60 bg-chiya-ink text-white flex flex-col z-40 md:hidden shadow-2xl"
             >
-              <SidebarContent collapsed={false} />
+              <SidebarContent collapsed={false} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
             </motion.aside>
           </>
         )}

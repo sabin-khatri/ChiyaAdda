@@ -1,4 +1,3 @@
-import React from 'react'
 import { m } from 'framer-motion'
 import { useReducedMotion } from 'framer-motion'
 import { getPageTransition } from '../../motion/variants'

@@ -1,8 +1,8 @@
-import React from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, Phone, Mail, Shield } from 'lucide-react'
+import { MapPin, Phone, Mail } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { siteContent } from '../../data/siteContent'
+import useStoreSettings from '../../hooks/useStoreSettings'
 
 // Custom SVGs for Social Icons since lucide-react removed brand icons
 const Facebook = ({ size = 20 }) => (
@@ -18,6 +18,7 @@ const Twitter = ({ size = 20 }) => (
 )
 
 const Footer = () => {
+  const settings = useStoreSettings()
   const containerVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -70,6 +71,7 @@ const Footer = () => {
               <li><Link to="/" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">Home</Link></li>
               <li><Link to="/menu" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">Menu</Link></li>
               <li><Link to="/booking" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">Book a Table</Link></li>
+              <li><Link to="/track" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">Track Order</Link></li>
               <li><Link to="/brew" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">Brew Lab</Link></li>
               <li><Link to="/rewards" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block text-chiya-yellow animate-pulse">Rewards</Link></li>
               <li><Link to="/about" className="text-chiya-cream/80 hover:text-chiya-yellow hover:pl-2 transition-all inline-block">About Us</Link></li>
@@ -82,15 +84,15 @@ const Footer = () => {
             <ul className="space-y-4">
               <li className="flex items-start gap-3 text-chiya-cream/75 group">
                 <MapPin size={20} className="shrink-0 mt-1 text-chiya-yellow group-hover:text-white transition-colors" />
-                <span>{siteContent.contact.address}</span>
+                <span>{settings.address}</span>
               </li>
               <li className="flex items-center gap-3 text-chiya-cream/75 group">
                 <Phone size={20} className="shrink-0 text-chiya-yellow group-hover:text-white transition-colors" />
-                <a href={`tel:${siteContent.contact.phone.replaceAll(' ', '')}`} className="hover:text-white">{siteContent.contact.phone}</a>
+                <a href={`tel:${settings.phone.replaceAll(' ', '')}`} className="hover:text-white">{settings.phone}</a>
               </li>
               <li className="flex items-center gap-3 text-chiya-cream/75 group">
                 <Mail size={20} className="shrink-0 text-chiya-yellow group-hover:text-white transition-colors" />
-                <a href={`mailto:${siteContent.contact.email}`} className="hover:text-white">{siteContent.contact.email}</a>
+                <a href={`mailto:${settings.email}`} className="hover:text-white">{settings.email}</a>
               </li>
             </ul>
           </motion.div>
