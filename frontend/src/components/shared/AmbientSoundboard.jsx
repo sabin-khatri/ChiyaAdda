@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Volume2, VolumeX, Music, Flame, CloudRain, Play, Pause } from 'lucide-react'
 
@@ -38,6 +38,8 @@ const AmbientSoundboard = () => {
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
       const output = noiseBuffer.getChannelData(0)
       for (let i = 0; i < bufferSize; i++) {
+        // Noise is generated only after the user presses Play.
+        // eslint-disable-next-line react-hooks/purity
         output[i] = Math.random() * 2 - 1
       }
 
@@ -102,6 +104,8 @@ const AmbientSoundboard = () => {
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
       const output = noiseBuffer.getChannelData(0)
       for (let i = 0; i < bufferSize; i++) {
+        // Noise is generated only after the user presses Play.
+        // eslint-disable-next-line react-hooks/purity
         output[i] = Math.random() * 2 - 1
       }
 
@@ -140,7 +144,7 @@ const AmbientSoundboard = () => {
     if (sourceNodeRef.current) {
       try {
         sourceNodeRef.current.stop()
-      } catch (e) {
+      } catch {
         // Already stopped
       }
       sourceNodeRef.current = null
@@ -203,7 +207,7 @@ const AmbientSoundboard = () => {
             <div className="space-y-2 mb-4">
               {[
                 { id: 'lofi', name: 'Lo-Fi Lounge', icon: <Music size={14} /> },
-                { id: 'rain', name: 'Thamel Rain', icon: <CloudRain size={14} /> },
+                { id: 'rain', name: 'Belbari Rain', icon: <CloudRain size={14} /> },
                 { id: 'breeze', name: 'Himalayan Breeze', icon: <Flame size={14} /> }
               ].map((sound) => (
                 <button

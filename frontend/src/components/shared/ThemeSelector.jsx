@@ -1,31 +1,26 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Palette, Check } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
+const applyTheme = (themeId) => {
+  document.body.classList.remove('theme-midnight', 'theme-pink', 'theme-waterglass')
+  if (themeId !== 'cream') document.body.classList.add(`theme-${themeId}`)
+}
+
 const ThemeSelector = () => {
-  const [activeTheme, setActiveTheme] = useState('cream')
+  const [activeTheme, setActiveTheme] = useState(() => localStorage.getItem('chiya-theme') || 'cream')
   const [isOpen, setIsOpen] = useState(false)
 
   const themes = [
     { id: 'cream', name: 'Cream Tea', bg: 'bg-[#FFF6ED]', border: 'border-[#2B2118]' },
+    { id: 'waterglass', name: 'Water Glass', bg: 'bg-[#BAE6FD]', border: 'border-[#0F2942]' },
     { id: 'midnight', name: 'Midnight Brew', bg: 'bg-[#14141E]', border: 'border-[#EEEEEE]' },
     { id: 'pink', name: 'Sakura Pink', bg: 'bg-[#FFF0F5]', border: 'border-[#3A0F1D]' }
   ]
 
   useEffect(() => {
-    // Load from local storage
-    const savedTheme = localStorage.getItem('chiya-theme') || 'cream'
-    setActiveTheme(savedTheme)
-    applyTheme(savedTheme)
-  }, [])
-
-  const applyTheme = (themeId) => {
-    const body = document.body
-    body.classList.remove('theme-midnight', 'theme-pink')
-    if (themeId !== 'cream') {
-      body.classList.add(`theme-${themeId}`)
-    }
-  }
+    applyTheme(activeTheme)
+  }, [activeTheme])
 
   const handleThemeChange = (themeId) => {
     setActiveTheme(themeId)
