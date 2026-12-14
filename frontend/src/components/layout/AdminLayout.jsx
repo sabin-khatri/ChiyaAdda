@@ -1,21 +1,23 @@
 import { useState } from 'react'
 import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { LayoutDashboard, ShoppingCart, Utensils, Calendar, Mail, Settings, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { LayoutDashboard, ShoppingCart, Utensils, Calendar, Mail, Settings, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight, Sparkles, Flame, Boxes } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useAuthStore from '../../store/authStore'
 import MotionProvider from '../../motion/MotionProvider'
 
 const navLinks = [
-  { name: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={18} /> },
-  { name: 'Orders Queue', path: '/admin/orders', icon: <ShoppingCart size={18} /> },
-  { name: 'Table Bookings', path: '/admin/bookings', icon: <Calendar size={18} /> },
-  { name: 'Menu Editor', path: '/admin/menu', icon: <Utensils size={18} /> },
-  { name: 'Promos & Combos', path: '/admin/offers', icon: <Sparkles size={18} /> },
-  { name: 'Inbox', path: '/admin/messages', icon: <Mail size={18} /> },
-  { name: 'Store & Security', path: '/admin/settings', icon: <Settings size={18} /> },
+  { name: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Kitchen KDS', path: '/admin/kitchen', icon: <Flame size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
+  { name: 'Orders Queue', path: '/admin/orders', icon: <ShoppingCart size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
+  { name: 'Table Bookings', path: '/admin/bookings', icon: <Calendar size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Menu Editor', path: '/admin/menu', icon: <Utensils size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
+  { name: 'Stock & Expenses', path: '/admin/inventory', icon: <Boxes size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
+  { name: 'Promos & Combos', path: '/admin/offers', icon: <Sparkles size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Inbox', path: '/admin/messages', icon: <Mail size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Store & Security', path: '/admin/settings', icon: <Settings size={18} />, roles: ['owner'] },
 ]
 
-const SidebarContent = ({ collapsed = false, location, onNavigate, onLogout }) => (
+const SidebarContent = ({ collapsed = false, location, onNavigate, onLogout, role = 'owner' }) => (
     <div className="flex flex-col h-full justify-between">
       <div>
         {/* Sidebar Header */}
@@ -34,7 +36,7 @@ const SidebarContent = ({ collapsed = false, location, onNavigate, onLogout }) =
 
         {/* Links */}
         <nav className="p-4 space-y-2 mt-4">
-          {navLinks.map((link) => {
+          {navLinks.filter((l) => l.roles.includes(role)).map((link) => {
             const active = location.pathname === link.path
             return (
               <Link 
@@ -71,7 +73,8 @@ const SidebarContent = ({ collapsed = false, location, onNavigate, onLogout }) =
 )
 
 const AdminLayout = () => {
-  const { isAuthenticated, logout } = useAuthStore()
+  const { isAuthenticated, user, logout } = useAuthStore()
+  const role = user?.role || 'owner'
   const navigate = useNavigate()
   const location = useLocation()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -108,7 +111,7 @@ const AdminLayout = () => {
         >
           {isDesktopCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
         </button>
-        <SidebarContent collapsed={isDesktopCollapsed} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
+        <SidebarContent collapsed={isDesktopCollapsed} role={role} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
       </motion.aside>
 
       {/* Mobile Drawer Overlay */}
@@ -129,7 +132,7 @@ const AdminLayout = () => {
               transition={{ type: 'tween', duration: 0.3 }}
               className="fixed inset-y-0 left-0 w-60 bg-chiya-ink text-white flex flex-col z-40 md:hidden shadow-2xl"
             >
-              <SidebarContent collapsed={false} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
+              <SidebarContent collapsed={false} role={role} location={location} onNavigate={() => setIsMobileMenuOpen(false)} onLogout={handleLogout} />
             </motion.aside>
           </>
         )}
