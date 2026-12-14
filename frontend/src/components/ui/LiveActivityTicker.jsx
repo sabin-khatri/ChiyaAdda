@@ -1,19 +1,24 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, ShoppingBag, Calendar } from 'lucide-react'
 
 const activitiesList = [
-  { name: 'Prashant', location: 'Lalitpur', action: 'ordered Classic Masala Chiya + Chicken Momo', time: '2m ago', type: 'order' },
-  { name: 'Srijana', location: 'Kirtipur', action: 'booked Table 1 (Couple Corner)', time: '5m ago', type: 'booking' },
-  { name: 'Ashish', location: 'Thamel', action: 'won 10% OFF on the spin wheel', time: '1m ago', type: 'reward' },
-  { name: 'Anish', location: 'Jamsikhel', action: 'ordered Dudh Chiya + Vegetable Samosa', time: '12m ago', type: 'order' },
-  { name: 'Rojina', location: 'Baneshwor', action: 'booked Table 5 (Garden Patio)', time: '8m ago', type: 'booking' },
-  { name: 'Sagar', location: 'Bhaktapur', action: 'won 20% OFF on the spin wheel', time: '30s ago', type: 'reward' },
-  { name: 'Niranjan', location: 'Kalimati', action: 'ordered Kalo Chiya + French Fries', time: '15m ago', type: 'order' }
+  { name: 'Prashant', location: 'Belbari-4', action: 'ordered Classic Masala Chiya + Chicken Momo', time: '2m ago', type: 'order' },
+  { name: 'Srijana', location: 'Biratchowk', action: 'booked Table 1 (Couple Corner)', time: '5m ago', type: 'booking' },
+  { name: 'Ashish', location: 'Belbari Chowk', action: 'won 10% OFF on the spin wheel', time: '1m ago', type: 'reward' },
+  { name: 'Anish', location: 'Sundarharaicha', action: 'ordered Dudh Chiya + Vegetable Samosa', time: '12m ago', type: 'order' },
+  { name: 'Rojina', location: 'Pathari', action: 'booked Table 5 (Garden Patio)', time: '8m ago', type: 'booking' },
+  { name: 'Sagar', location: 'Belbari-2', action: 'won 20% OFF on the spin wheel', time: '30s ago', type: 'reward' },
+  { name: 'Niranjan', location: 'Itahari', action: 'ordered Kalo Chiya + French Fries', time: '15m ago', type: 'order' }
 ]
 
 const LiveActivityTicker = () => {
   const [activeActivity, setActiveActivity] = useState(null)
+
+  const showRandomActivity = useCallback(() => {
+    const randomItem = activitiesList[Math.floor(Math.random() * activitiesList.length)]
+    setActiveActivity(randomItem)
+  }, [])
 
   useEffect(() => {
     // Show first ticker after 6 seconds
@@ -30,17 +35,7 @@ const LiveActivityTicker = () => {
       clearTimeout(startDelay)
       clearInterval(interval)
     }
-  }, [])
-
-  const showRandomActivity = () => {
-    const randomItem = activitiesList[Math.floor(Math.random() * activitiesList.length)]
-    setActiveActivity(randomItem)
-
-    // Hide after 5 seconds
-    setTimeout(() => {
-      setActiveActivity(null)
-    }, 5500)
-  }
+  }, [showRandomActivity])
 
   return (
     <div className="fixed bottom-6 left-6 z-40 pointer-events-none max-w-xs w-full">

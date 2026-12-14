@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 const STEAM_COUNT = 5
 
-const FloatingSteam = () => {
-  const [enabled, setEnabled] = useState(false)
+const getSteamEnabled = () => (
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  !window.matchMedia('(pointer: coarse)').matches
+)
 
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const coarse = window.matchMedia('(pointer: coarse)').matches
-    setEnabled(!reduce && !coarse)
-  }, [])
+const subscribeToMotionPreferences = (callback) => {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const coarsePointer = window.matchMedia('(pointer: coarse)')
+  reduceMotion.addEventListener('change', callback)
+  coarsePointer.addEventListener('change', callback)
+  return () => {
+    reduceMotion.removeEventListener('change', callback)
+    coarsePointer.removeEventListener('change', callback)
+  }
+}
+
+const FloatingSteam = () => {
+  const enabled = useSyncExternalStore(subscribeToMotionPreferences, getSteamEnabled, () => false)
 
   if (!enabled) return null
 
