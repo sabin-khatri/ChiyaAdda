@@ -1,22 +1,53 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Coffee, Clock, Heart } from 'lucide-react'
+import { ArrowRight, Coffee, Clock, Heart, Sparkles, ShoppingBag } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import { menuItems } from '../data/mockMenu'
 import { siteContent } from '../data/siteContent'
 import { getFadeUp, getCardHover } from '../motion/variants'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import useCartStore from '../store/cartStore'
+import { useT } from '../data/translations'
 import LeafParticles from '../components/ui/LeafParticles'
+import { WaterGlassCard, WaterGlassTumbler } from '../components/ui/WaterGlassEffects'
 import toast from 'react-hot-toast'
+import { getCombos, getMenu } from '../lib/api'
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== 'false'
 
 const Home = () => {
   useDocumentTitle('Home')
+  const t = useT()
+  const addItem = useCartStore((s) => s.addItem)
   const shouldReduceMotion = useReducedMotion()
   const fadeUp = getFadeUp(shouldReduceMotion)
   const cardHover = getCardHover(shouldReduceMotion)
+  const [items, setItems] = useState(USE_MOCK ? menuItems : [])
+  const [combos, setCombos] = useState([])
 
-  const popularItems = menuItems.filter(item => item.popular).slice(0, 3)
+  useEffect(() => {
+    let active = true
+    getCombos().then((data) => { if (active) setCombos(data) }).catch(() => {})
+    if (!USE_MOCK) {
+      getMenu().then((menu) => { if (active) setItems(menu) }).catch(() => {})
+    }
+    return () => { active = false }
+  }, [])
+
+  const handleAddCombo = (combo) => {
+    addItem({
+      comboId: combo._id,
+      id: combo._id,
+      name: combo.title,
+      price: combo.comboPrice,
+      image: combo.image,
+      options: { Bundle: combo.itemsText },
+    }, 1)
+    toast.success(`${combo.title} added to cart!`, { icon: '🎁' })
+  }
+
+  const popularItems = items.filter(item => item.popular).slice(0, 3)
 
   return (
     <AnimatedPage>
@@ -38,7 +69,7 @@ const Home = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className="inline-flex py-1.5 px-4 rounded-full bg-chiya-pink text-white text-xs font-display font-extrabold tracking-widest uppercase shadow-[0_4px_12px_rgba(255,46,140,0.35)]"
               >
-                {siteContent.hero.welcomeBadge}
+                {t.home.badge}
               </motion.span>
               
               <motion.h1 
@@ -47,7 +78,7 @@ const Home = () => {
                 transition={{ delay: 0.15 }}
                 className="text-4xl sm:text-5xl md:text-7xl font-display font-black text-chiya-ink leading-tight"
               >
-                A Sip of <span className="bg-gradient-to-r from-chiya-orange to-chiya-pink bg-clip-text text-transparent">{siteContent.hero.title.split(' ')[2] || 'Tradition'}</span>
+                {t.home.titlePrefix} <span className="bg-gradient-to-r from-chiya-orange to-chiya-pink bg-clip-text text-transparent">{t.home.titleAccent}</span>
               </motion.h1>
               
               <motion.p 
@@ -56,7 +87,7 @@ const Home = () => {
                 transition={{ delay: 0.3 }}
                 className="text-lg md:text-xl font-medium text-chiya-ink/75 leading-relaxed font-sans"
               >
-                {siteContent.hero.description}
+                {t.home.description}
               </motion.p>
               
               <motion.div
@@ -66,10 +97,10 @@ const Home = () => {
                 className="flex flex-wrap gap-4 pt-4"
               >
                 <Link to="/menu" className="btn-primary px-8 py-4 text-base shadow-[0_10px_25px_rgba(255,90,31,0.25)] hover:shadow-[0_12px_30px_rgba(255,90,31,0.4)] hover:scale-105 transition-all">
-                  {siteContent.hero.exploreBtn} <Coffee size={18} />
+                  {t.home.exploreMenu} <Coffee size={18} />
                 </Link>
                 <Link to="/about" className="btn-outline px-8 py-4 text-base shadow-[0_10px_25px_rgba(0,0,0,0.03)] hover:scale-105 transition-all">
-                  {siteContent.hero.storyBtn}
+                  {t.home.ourStory}
                 </Link>
               </motion.div>
             </div>
@@ -104,11 +135,27 @@ const Home = () => {
                 <p className="text-[10px] font-bold text-chiya-orange mt-2">- Aarav T.</p>
               </motion.div>
 
+              {/* Floating Water-Glass Live Brew Widget */}
+              <motion.div
+                whileHover={shouldReduceMotion ? undefined : { y: -4, scale: 1.02 }}
+                className="hidden sm:block absolute bottom-2 left-2 md:left-6 z-20 water-float-gentle"
+              >
+                <WaterGlassCard className="px-4 py-3 bg-white/65 border-2 border-white/80 shadow-xl rounded-3xl">
+                  <WaterGlassTumbler
+                    size="sm"
+                    fillPercent={76}
+                    liquidColor="#FF5A1F"
+                    label="Masala Chiya"
+                    sublabel="Click glass to ripple"
+                  />
+                </WaterGlassCard>
+              </motion.div>
+
               {/* Floating Tea Badge */}
               <motion.div 
                 animate={{ rotate: 360 }}
                 transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-                className="absolute bottom-10 left-6 md:left-12 z-20 w-24 h-24 bg-chiya-yellow border-2 border-white rounded-full flex flex-col items-center justify-center text-center shadow-lg"
+                className="absolute bottom-10 right-6 md:right-12 sm:bottom-6 z-20 w-24 h-24 bg-chiya-yellow border-2 border-white rounded-full flex flex-col items-center justify-center text-center shadow-lg"
               >
                 <span className="text-[9px] font-display font-black uppercase tracking-wider text-chiya-ink">Himalayan</span>
                 <span className="text-base font-display font-black text-chiya-orange">100%</span>
@@ -127,39 +174,89 @@ const Home = () => {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            <motion.div 
-              whileHover={cardHover}
-              className="text-center p-8 rounded-card-lg bg-chiya-cream/50 border-2 border-chiya-ink shadow-pop transition-all duration-300"
-            >
-              <div className="mx-auto bg-chiya-yellow w-16 h-16 flex items-center justify-center rounded-full mb-6 text-chiya-ink border-2 border-chiya-ink shadow-pop">
-                <Coffee size={32} />
-              </div>
-              <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Premium Leaves</h3>
-              <p className="text-chiya-ink/75 font-sans font-medium">Hand-picked orthodox tea leaves from the finest organic gardens of Ilam, Nepal.</p>
+            <motion.div whileHover={cardHover}>
+              <WaterGlassCard className="text-center p-8 bg-chiya-cream/55 shadow-pop transition-all duration-300 h-full">
+                <div className="mx-auto bg-chiya-yellow w-16 h-16 flex items-center justify-center rounded-full mb-6 text-chiya-ink border-2 border-chiya-ink shadow-pop">
+                  <Coffee size={32} />
+                </div>
+                <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Premium Leaves</h3>
+                <p className="text-chiya-ink/75 font-sans font-medium">Hand-picked orthodox tea leaves from the finest organic gardens of Ilam, Nepal.</p>
+              </WaterGlassCard>
             </motion.div>
-            <motion.div 
-              whileHover={cardHover}
-              className="text-center p-8 rounded-card-lg bg-chiya-cream/50 border-2 border-chiya-ink shadow-pop transition-all duration-300"
-            >
-              <div className="mx-auto bg-chiya-pink w-16 h-16 flex items-center justify-center rounded-full mb-6 text-white border-2 border-chiya-ink shadow-pop">
-                <Heart size={32} />
-              </div>
-              <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Made with Love</h3>
-              <p className="text-chiya-ink/75 font-sans font-medium">Every aromatic cup is slow-brewed using traditional methods and authentic mountain spices.</p>
+            <motion.div whileHover={cardHover}>
+              <WaterGlassCard glowColor="rgba(255, 46, 140, 0.2)" className="text-center p-8 bg-chiya-cream/55 shadow-pop transition-all duration-300 h-full">
+                <div className="mx-auto bg-chiya-pink w-16 h-16 flex items-center justify-center rounded-full mb-6 text-white border-2 border-chiya-ink shadow-pop">
+                  <Heart size={32} />
+                </div>
+                <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Made with Love</h3>
+                <p className="text-chiya-ink/75 font-sans font-medium">Every aromatic cup is slow-brewed using traditional methods and authentic mountain spices.</p>
+              </WaterGlassCard>
             </motion.div>
-            <motion.div 
-              whileHover={cardHover}
-              className="text-center p-8 rounded-card-lg bg-chiya-cream/50 border-2 border-chiya-ink shadow-pop transition-all duration-300"
-            >
-              <div className="mx-auto bg-chiya-teal w-16 h-16 flex items-center justify-center rounded-full mb-6 text-white border-2 border-chiya-ink shadow-pop">
-                <Clock size={32} />
-              </div>
-              <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Freshly Prepared</h3>
-              <p className="text-chiya-ink/75 font-sans font-medium">Hot and fresh Himalayan snacks prepared daily to perfectly complement your hot tea.</p>
+            <motion.div whileHover={cardHover}>
+              <WaterGlassCard glowColor="rgba(5, 199, 166, 0.24)" className="text-center p-8 bg-chiya-cream/55 shadow-pop transition-all duration-300 h-full">
+                <div className="mx-auto bg-chiya-teal w-16 h-16 flex items-center justify-center rounded-full mb-6 text-white border-2 border-chiya-ink shadow-pop">
+                  <Clock size={32} />
+                </div>
+                <h3 className="text-xl font-display font-black text-chiya-ink mb-3">Freshly Prepared</h3>
+                <p className="text-chiya-ink/75 font-sans font-medium">Hot and fresh Himalayan snacks prepared daily to perfectly complement your hot tea.</p>
+              </WaterGlassCard>
             </motion.div>
           </div>
         </div>
       </section>
+
+      {/* Today's Special & Combo Deals */}
+      {combos.length > 0 && (
+        <section className="py-16 bg-gradient-to-br from-chiya-orange/10 via-chiya-cream to-chiya-pink/10 border-y-2 border-chiya-ink/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-12">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-chiya-pink text-white text-xs font-display font-black uppercase tracking-widest mb-3">
+                <Sparkles size={13} /> {t.home.todaysSpecial}
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-display font-black text-chiya-ink">{t.home.comboHeading}</h2>
+              <p className="text-sm text-chiya-ink/70 mt-2 max-w-xl mx-auto">{t.home.comboSub}</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {combos.map((combo) => (
+                <motion.div
+                  key={combo._id}
+                  whileHover={cardHover}
+                  className="bg-white border-2 border-chiya-ink rounded-card-lg overflow-hidden shadow-pop flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="h-44 relative overflow-hidden border-b-2 border-chiya-ink">
+                      <img src={combo.image} alt={combo.title} className="w-full h-full object-cover" />
+                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-chiya-yellow border-2 border-chiya-ink text-[10px] font-display font-black uppercase text-chiya-ink">
+                        {combo.isTodaysSpecial ? "Today's Special" : (combo.badge || 'Combo')}
+                      </span>
+                    </div>
+                    <div className="p-5">
+                      <h3 className="text-lg font-display font-black text-chiya-ink">{combo.title}</h3>
+                      <p className="text-xs font-bold text-chiya-orange mt-1">{combo.itemsText}</p>
+                      {combo.description && <p className="text-xs text-chiya-ink/70 mt-2 line-clamp-2">{combo.description}</p>}
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-xl font-display font-black text-chiya-orange">Rs. {combo.comboPrice}</span>
+                      {combo.originalPrice > combo.comboPrice && (
+                        <span className="ml-2 text-xs line-through text-chiya-ink/45 font-bold">Rs. {combo.originalPrice}</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAddCombo(combo)}
+                      className="btn-primary py-2 px-4 text-xs"
+                    >
+                      <ShoppingBag size={14} /> {t.home.addCombo}
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Popular Items Section */}
       <section className="py-20 bg-chiya-cream">
