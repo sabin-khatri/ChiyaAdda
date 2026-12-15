@@ -62,10 +62,10 @@ const About = () => {
     },
     {
       id: 2,
-      title: 'Kathmandu Teahouse',
-      altitude: 1400,
+      title: 'Belbari Teahouse',
+      altitude: 135,
       role: 'Slow brewing & Spicing',
-      desc: 'In Thamel, we boil these premium cured leaves in fresh milk, crushed organic cardamoms, cinnamon, and organic local honey to serve you the ultimate cup.',
+      desc: 'In Belbari, Morang, we boil these premium cured leaves in fresh local milk, crushed organic cardamoms, ginger, and pure honey to serve you the ultimate cup.',
       icon: <Landmark className="text-chiya-yellow" size={24} />
     }
   ]
