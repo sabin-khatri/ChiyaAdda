@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calendar, Users, Clock, CheckCircle2, ChevronRight, ArrowLeft, Map } from 'lucide-react'
+import { Calendar, Clock, CheckCircle2, ChevronRight, ArrowLeft, Map } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import { getAvailableSlots, submitTableBooking } from '../lib/api'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -53,20 +53,21 @@ const Booking = () => {
 
   // Fetch slots when date changes
   useEffect(() => {
-    if (step === 2) {
-      setLoadingSlots(true)
-      getAvailableSlots(formData.date)
-        .then(res => {
-          setSlots(res)
-          setFormData(current => ({ ...current, timeSlot: '' }))
-          setLoadingSlots(false)
-        })
-        .catch(() => {
-          setSlots([])
-          toast.error("Failed to load time slots.")
-          setLoadingSlots(false)
-        })
-    }
+    if (step !== 2) return
+    let active = true
+    getAvailableSlots(formData.date)
+      .then(res => {
+        if (!active) return
+        setSlots(res)
+        setFormData(current => ({ ...current, timeSlot: '' }))
+      })
+      .catch((err) => {
+        if (!active) return
+        setSlots([])
+        toast.error(err.message || 'Failed to load time slots.')
+      })
+      .finally(() => { if (active) setLoadingSlots(false) })
+    return () => { active = false }
   }, [formData.date, step])
 
   const handleNextStep = () => {
@@ -87,6 +88,7 @@ const Booking = () => {
       return
     }
 
+    setLoadingSlots(true)
     setStep(2)
   }
 
@@ -110,7 +112,7 @@ const Booking = () => {
         toast.success("Table booked successfully!", { icon: '🎉' })
       }
     } catch (err) {
-      toast.error("Something went wrong.")
+      toast.error(err.message || 'Could not complete the booking.')
     } finally {
       setSubmitting(false)
     }
@@ -168,7 +170,7 @@ const Booking = () => {
                       type="date"
                       min={getLocalDate()}
                       value={formData.date}
-                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                      onChange={(e) => { setLoadingSlots(true); setFormData({ ...formData, date: e.target.value }) }}
                       className="w-full px-4 py-3 rounded-xl border-2 border-chiya-ink focus:outline-none focus:ring-4 focus:ring-chiya-pink/20 font-bold"
                     />
                   </div>
