@@ -1,14 +1,16 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Flame, Info, Coffee, HelpCircle, RotateCcw } from 'lucide-react'
+import { Flame, Info, Coffee, RotateCcw, ShoppingBag } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import useCartStore from '../store/cartStore'
 import toast from 'react-hot-toast'
 import LiquidCupCanvas from '../components/ui/LiquidCupCanvas'
 
 const BrewLab = () => {
   useDocumentTitle('Chiya Brew Lab')
   const shouldReduce = useReducedMotion()
+  const addItem = useCartStore((state) => state.addItem)
 
   const [steepTime, setSteepTime] = useState(3) // minutes: 1 to 10
   const [milkLevel, setMilkLevel] = useState(40) // percentage: 0 to 80
@@ -29,7 +31,7 @@ const BrewLab = () => {
   const handleTaste = () => {
     // Generate fun tasting descriptions based on user settings
     let name = "Perfect Masala Chiya"
-    let desc = "Balanced, spiced, and creamy. Tastes exactly like a warm evening in Thamel."
+    let desc = "Balanced, spiced, and creamy. Tastes exactly like a cozy evening in Belbari."
     let rating = "⭐⭐⭐⭐⭐ (Perfect)"
 
     if (milkLevel === 0) {
@@ -72,6 +74,28 @@ const BrewLab = () => {
     setSugarLevel(50)
     setSpices({ ginger: true, cardamom: true, cinnamon: false, cloves: false })
     setTasteResult(null)
+  }
+
+  const handleOrderCustomBrew = () => {
+    const activeSpices = Object.entries(spices)
+      .filter(([, enabled]) => enabled)
+      .map(([key]) => key)
+    const isBlack = milkLevel === 0
+    const basePrice = isBlack ? 80 : 120
+    const extraSpiceCharge = Math.max(0, activeSpices.length - 2) * 10
+    addItem({
+      id: isBlack ? 3 : 1,
+      name: isBlack ? 'Kalo Chiya' : 'Classic Masala Chiya',
+      price: basePrice + extraSpiceCharge,
+      image: isBlack ? '/images/kalo-chiya.webp' : '/images/masala-chiya.webp',
+      options: {
+        Brew: `${steepTime}m steep`,
+        Milk: `${milkLevel}% milk`,
+        Sugar: `${sugarLevel}% sugar`,
+        Spices: activeSpices.length ? activeSpices.join(', ') : 'None',
+      },
+    }, 1)
+    toast.success('Custom Brew Lab cup added to cart!', { icon: '🍵' })
   }
 
   // Calculate tea color based on steep time and milk level
@@ -149,7 +173,7 @@ const BrewLab = () => {
               <div className="absolute top-10 -right-8 w-12 h-16 border-4 border-chiya-ink rounded-r-full bg-transparent z-0" />
 
               {/* Cup body */}
-              <div className="w-48 h-36 border-4 border-chiya-ink rounded-b-[40px] bg-white relative overflow-hidden z-10 shadow-md">
+              <div className="w-48 h-36 border-4 border-chiya-ink rounded-b-[40px] bg-gradient-to-b from-white/85 via-sky-50/45 to-white/75 backdrop-blur-md relative overflow-hidden z-10 shadow-[inset_0_2px_10px_rgba(255,255,255,0.9),0_12px_28px_rgba(14,165,233,0.14)]">
                 
                 {/* Tea Liquid */}
                 <LiquidCupCanvas teaColor={getTeaColor()} milkLevel={milkLevel} />
@@ -238,12 +262,20 @@ const BrewLab = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleTaste}
-              className="w-full btn-primary py-3.5 text-base shadow-pop cursor-pointer mt-4"
-            >
-              Taste Brew <Coffee size={16} />
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+              <button
+                onClick={handleTaste}
+                className="w-full btn-outline py-3.5 text-sm shadow-pop cursor-pointer justify-center"
+              >
+                Taste Brew <Coffee size={16} />
+              </button>
+              <button
+                onClick={handleOrderCustomBrew}
+                className="w-full btn-primary py-3.5 text-sm shadow-pop cursor-pointer justify-center"
+              >
+                Order This Cup <ShoppingBag size={16} />
+              </button>
+            </div>
           </div>
 
         </div>
