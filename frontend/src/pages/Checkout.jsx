@@ -1,19 +1,51 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { CheckCircle2, ChevronRight, ArrowLeft, CreditCard, Landmark, Truck, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, ChevronRight, ArrowLeft, Receipt, QrCode, Gift, ShieldCheck, Wallet } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
+import BillReceiptModal from '../components/ui/BillReceiptModal'
 import useCartStore from '../store/cartStore'
 import useOrdersStore from '../store/ordersStore'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import { submitOrder } from '../lib/api'
+import useStoreSettings from '../hooks/useStoreSettings'
+import { useT } from '../data/translations'
+import {
+  getCustomerLoyalty,
+  initiateEsewaPayment,
+  initiateKhaltiPayment,
+  submitOrder,
+  verifyEsewaPayment,
+  verifyKhaltiPayment,
+} from '../lib/api'
 import { getFadeUp, getSpringScale } from '../motion/variants'
 import toast from 'react-hot-toast'
 
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== 'false'
+
 const Checkout = () => {
   useDocumentTitle('Checkout')
-  const { items, getOrderTotals, clearCart, pickupMode, deliveryFee, eta, appliedPromo } = useCartStore()
+  const t = useT()
+  const {
+    items,
+    getOrderTotals,
+    clearCart,
+    pickupMode,
+    tableNumber,
+    deliveryFee,
+    eta,
+    setConfiguredDeliveryFee,
+    appliedPromo,
+    redeemFreeCup,
+    setFreeCupRedemption,
+  } = useCartStore()
+  const settings = useStoreSettings()
   const addOrder = useOrdersStore(state => state.addOrder)
+
+  useEffect(() => {
+    if (typeof settings.deliveryFee === 'number') {
+      setConfiguredDeliveryFee(settings.deliveryFee)
+    }
+  }, [settings.deliveryFee, setConfiguredDeliveryFee])
   const navigate = useNavigate()
   const shouldReduce = useReducedMotion()
   const fadeUp = getFadeUp(shouldReduce)
@@ -22,16 +54,40 @@ const Checkout = () => {
   const [step, setStep] = useState(1) // 1: Order Review, 2: Guest Details, 3: Confirmation Success
   const [loading, setLoading] = useState(false)
   const [orderId, setOrderId] = useState('')
+  const [completedOrder, setCompletedOrder] = useState(null)
+  const [showBill, setShowBill] = useState(false)
+  const [loyaltyProfile, setLoyaltyProfile] = useState(null)
+  const [gatewayModal, setGatewayModal] = useState(null) // { provider: 'esewa' | 'khalti', orderRef, total, pidx?, orderRecord }
+  const [verifyingGateway, setVerifyingGateway] = useState(false)
 
-  const { subtotal, discount, tax, total } = getOrderTotals()
+  const { subtotal, discount, loyaltyDiscount, tax, total } = getOrderTotals()
 
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     address: '',
     paymentMethod: 'cod',
+    paymentRef: '',
     notes: ''
   })
+
+  useEffect(() => {
+    const cleanPhone = formData.phone.trim()
+    if (!/^\d{10}$/.test(cleanPhone)) return
+    let active = true
+    getCustomerLoyalty(cleanPhone)
+      .then((profile) => {
+        if (!active) return
+        setLoyaltyProfile(profile)
+        setFormData((curr) => ({
+          ...curr,
+          name: curr.name || profile.name || '',
+          address: curr.address || profile.savedAddress || '',
+        }))
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [formData.phone])
 
   // If cart is empty and not on success step, redirect
   useEffect(() => {
@@ -61,16 +117,21 @@ const Checkout = () => {
     const orderPayload = {
       customerName: formData.name,
       phone: formData.phone,
-      address: pickupMode === 'delivery' ? formData.address : 'Store Pickup',
+      address: pickupMode === 'delivery' ? formData.address : pickupMode === 'dine-in' && tableNumber ? `Table ${tableNumber}` : 'Store Pickup (Belbari)',
       items: orderItemsString,
-      cartItems: items.map(({ id, quantity, options }) => ({ id, quantity, options })),
+      cartItems: items.map(({ id, comboId, quantity, options }) => (
+        comboId ? { comboId, quantity } : { id, quantity, options }
+      )),
       appliedPromo,
+      redeemFreeCup,
       subtotal,
       deliveryFee,
       tax,
       total,
       notes: formData.notes,
       paymentMethod: formData.paymentMethod,
+      paymentRef: formData.paymentRef,
+      tableNumber: pickupMode === 'dine-in' ? tableNumber : '',
       mode: pickupMode
     }
 
@@ -78,30 +139,98 @@ const Checkout = () => {
       const result = await submitOrder(orderPayload)
       if (result.success) {
         setOrderId(result.orderRef)
-        
-        // Add to historical admin orders store
-        addOrder({
+        const orderRecord = {
           id: result.orderRef,
           customer: formData.name,
           phone: formData.phone,
+          address: orderPayload.address,
+          tableNumber: orderPayload.tableNumber,
           mode: pickupMode,
           items: orderItemsString,
-          total: total,
+          lineItems: items.map(({ name, quantity, price, options }) => ({ name, quantity, price, options })),
+          subtotal,
+          discount,
+          appliedPromo,
+          deliveryFee,
+          tax,
+          total: result.data?.total ?? total,
+          notes: formData.notes,
+          paymentMethod: formData.paymentMethod,
+          paymentRef: formData.paymentRef,
+          paymentStatus: formData.paymentMethod === 'qr' && formData.paymentRef.trim() ? 'Paid' : 'Pending',
           status: 'Pending',
           date: new Date().toLocaleString('en-US', { 
             year: 'numeric', month: 'short', day: 'numeric', 
             hour: '2-digit', minute: '2-digit' 
           })
-        })
+        }
+        setCompletedOrder(orderRecord)
+        if (USE_MOCK) addOrder(orderRecord)
+
+        if (formData.paymentMethod === 'esewa') {
+          const init = await initiateEsewaPayment({ orderRef: result.orderRef, total: orderRecord.total })
+          if (init.sandbox || !init.gatewayUrl || USE_MOCK) {
+            setGatewayModal({ provider: 'esewa', orderRef: result.orderRef, total: orderRecord.total, orderRecord })
+            clearCart()
+            return
+          }
+          // Live eSewa v2 form POST redirect
+          const form = document.createElement('form')
+          form.method = 'POST'
+          form.action = init.gatewayUrl
+          Object.entries(init.fields || {}).forEach(([k, v]) => {
+            const input = document.createElement('input')
+            input.type = 'hidden'
+            input.name = k
+            input.value = String(v)
+            form.appendChild(input)
+          })
+          document.body.appendChild(form)
+          clearCart()
+          form.submit()
+          return
+        }
+
+        if (formData.paymentMethod === 'khalti') {
+          const init = await initiateKhaltiPayment({ orderRef: result.orderRef })
+          if (init.payment_url && !init.sandbox) {
+            clearCart()
+            window.location.href = init.payment_url
+            return
+          }
+          setGatewayModal({ provider: 'khalti', orderRef: result.orderRef, total: orderRecord.total, pidx: init.pidx, orderRecord })
+          clearCart()
+          return
+        }
 
         toast.success('Order placed successfully!', { icon: '🎉' })
         setStep(3)
         clearCart()
       }
     } catch (err) {
-      toast.error('Failed to submit order. Please try again.')
+      toast.error(err.message || 'Failed to submit order. Please try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleCompleteSandboxPayment = async () => {
+    if (!gatewayModal) return
+    setVerifyingGateway(true)
+    try {
+      if (gatewayModal.provider === 'esewa') {
+        await verifyEsewaPayment({ orderRef: gatewayModal.orderRef, sandboxApprove: true })
+      } else {
+        await verifyKhaltiPayment({ orderRef: gatewayModal.orderRef, pidx: gatewayModal.pidx })
+      }
+      setCompletedOrder((curr) => (curr ? { ...curr, paymentStatus: 'Paid' } : curr))
+      setGatewayModal(null)
+      setStep(3)
+      toast.success(`${gatewayModal.provider === 'esewa' ? 'eSewa' : 'Khalti'} payment verified!`, { icon: '✅' })
+    } catch (err) {
+      toast.error(err.message || 'Verification failed.')
+    } finally {
+      setVerifyingGateway(false)
     }
   }
 
@@ -240,21 +369,53 @@ const Checkout = () => {
                     <input 
                       type="tel" required
                       pattern="[0-9]{10}"
-                      value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})}
+                      value={formData.phone} onChange={e => {
+                        const nextPhone = e.target.value
+                        setFormData({...formData, phone: nextPhone})
+                        if (!/^\d{10}$/.test(nextPhone.trim())) {
+                          setLoyaltyProfile(null)
+                          setFreeCupRedemption(false)
+                        }
+                      }}
                       className="w-full px-4 py-3 rounded-xl border-2 border-chiya-ink focus:outline-none focus:ring-4 focus:ring-chiya-orange/20 font-bold"
                       placeholder="98XXXXXXXX"
                     />
+                    {loyaltyProfile && (
+                      <div className="mt-2 p-3 rounded-xl bg-chiya-yellow/25 border border-chiya-ink/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-chiya-ink inline-flex items-center gap-1.5">
+                          <Gift size={14} className="text-chiya-pink" />
+                          Chiya Stamps: <strong>{loyaltyProfile.stamps}/{loyaltyProfile.stampsTarget}</strong>
+                          {loyaltyProfile.freeCupCredits > 0 && ` • ${loyaltyProfile.freeCupCredits} Free Cup Ready!`}
+                        </span>
+                        {loyaltyProfile.freeCupCredits > 0 && (
+                          <label className="inline-flex items-center gap-1.5 font-display font-black text-chiya-orange cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={redeemFreeCup}
+                              onChange={(e) => setFreeCupRedemption(e.target.checked, loyaltyProfile.freeCupValue)}
+                            />
+                            Redeem Free Cup (-Rs. {loyaltyDiscount || loyaltyProfile.freeCupValue})
+                          </label>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {pickupMode === 'delivery' && (
                     <div>
-                      <label className="block text-sm font-bold text-chiya-ink mb-2">Delivery Address</label>
+                      <label className="block text-sm font-bold text-chiya-ink mb-2">Delivery Address (Belbari Area)</label>
                       <textarea 
                         required rows="3"
                         value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})}
                         className="w-full px-4 py-3 rounded-xl border-2 border-chiya-ink focus:outline-none focus:ring-4 focus:ring-chiya-orange/20 font-bold resize-none"
-                        placeholder="Thamel Street, near Heritage Hotel..."
+                        placeholder="Belbari-4, near Highway Chowk..."
                       ></textarea>
+                    </div>
+                  )}
+
+                  {pickupMode === 'dine-in' && tableNumber && (
+                    <div className="bg-chiya-yellow/25 border-2 border-chiya-ink rounded-xl px-4 py-3 text-sm font-display font-bold text-chiya-ink">
+                      🍽️ Serving directly to <span className="text-chiya-orange">Table {tableNumber}</span>
                     </div>
                   )}
 
@@ -264,18 +425,66 @@ const Checkout = () => {
                       <button
                         type="button"
                         onClick={() => setFormData({...formData, paymentMethod: 'cod'})}
-                        className={`py-3 rounded-xl border-2 border-chiya-ink font-display font-bold flex items-center justify-center gap-2 cursor-pointer transition ${formData.paymentMethod === 'cod' ? 'bg-chiya-yellow text-chiya-ink shadow-pop' : 'bg-white'}`}
+                        className={`py-3 px-2 rounded-xl border-2 border-chiya-ink font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition ${formData.paymentMethod === 'cod' ? 'bg-chiya-yellow text-chiya-ink shadow-pop' : 'bg-white'}`}
                       >
-                        💵 Cash on Delivery
+                        💵 {t.checkout.payCod}
                       </button>
                       <button
                         type="button"
                         onClick={() => setFormData({...formData, paymentMethod: 'qr'})}
-                        className={`py-3 rounded-xl border-2 border-chiya-ink font-display font-bold flex items-center justify-center gap-2 cursor-pointer transition ${formData.paymentMethod === 'qr' ? 'bg-chiya-yellow text-chiya-ink shadow-pop' : 'bg-white'}`}
+                        className={`py-3 px-2 rounded-xl border-2 border-chiya-ink font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition ${formData.paymentMethod === 'qr' ? 'bg-chiya-yellow text-chiya-ink shadow-pop' : 'bg-white'}`}
                       >
-                        🤳 Fonepay / QR Scan
+                        🤳 {t.checkout.payWithQr}
                       </button>
+                      {settings.esewaEnabled !== false && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({...formData, paymentMethod: 'esewa'})}
+                          className={`py-3 px-2 rounded-xl border-2 border-chiya-ink font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition ${formData.paymentMethod === 'esewa' ? 'bg-emerald-500 text-white shadow-pop' : 'bg-white text-emerald-700'}`}
+                        >
+                          <Wallet size={15} /> {t.checkout.payWithEsewa}
+                        </button>
+                      )}
+                      {settings.khaltiEnabled !== false && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({...formData, paymentMethod: 'khalti'})}
+                          className={`py-3 px-2 rounded-xl border-2 border-chiya-ink font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition ${formData.paymentMethod === 'khalti' ? 'bg-purple-600 text-white shadow-pop' : 'bg-white text-purple-700'}`}
+                        >
+                          <ShieldCheck size={15} /> {t.checkout.payWithKhalti}
+                        </button>
+                      )}
                     </div>
+
+                    {formData.paymentMethod === 'qr' && (
+                      <div className="mt-4 p-4 rounded-2xl border-2 border-chiya-ink bg-chiya-cream/65 space-y-3">
+                        <div className="flex items-start gap-3">
+                          {settings.qrImageUrl ? (
+                            <img src={settings.qrImageUrl} alt="Shop QR" className="w-24 h-24 rounded-xl border-2 border-chiya-ink object-contain bg-white p-1 shrink-0" />
+                          ) : (
+                            <div className="w-20 h-20 rounded-xl border-2 border-chiya-ink bg-white flex flex-col items-center justify-center shrink-0 text-chiya-ink">
+                              <QrCode size={36} />
+                              <span className="text-[9px] font-bold uppercase mt-0.5">Fonepay</span>
+                            </div>
+                          )}
+                          <div className="text-xs space-y-1">
+                            <p className="font-display font-black text-sm text-chiya-ink">{settings.qrMerchantName || 'Chiya Ghar Belbari'}</p>
+                            <p className="text-chiya-ink/75">{settings.qrNote}</p>
+                            <p className="font-bold text-chiya-orange">Payable: Rs. {total}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-chiya-ink mb-1">Transaction / Remarks ID (Optional)</label>
+                          <input
+                            type="text"
+                            value={formData.paymentRef}
+                            onChange={(e) => setFormData({ ...formData, paymentRef: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl border-2 border-chiya-ink/40 bg-white focus:border-chiya-orange outline-none text-sm font-bold"
+                            placeholder="e.g. eSewa / Fonepay Ref #"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -376,6 +585,13 @@ const Checkout = () => {
 
               <p className="text-sm text-chiya-ink/70 mb-5">Follow kitchen updates as your order is prepared.</p>
               <button
+                type="button"
+                onClick={() => setShowBill(true)}
+                className="btn-outline w-full py-3 mb-3 justify-center"
+              >
+                <Receipt size={18} /> View & Print Payment Bill
+              </button>
+              <button
                 onClick={() => navigate(`/track/${encodeURIComponent(orderId)}`)}
                 className="btn-primary w-full py-3 mb-3"
               >
@@ -392,6 +608,43 @@ const Checkout = () => {
         </AnimatePresence>
         
       </div>
+      {showBill && completedOrder && (
+        <BillReceiptModal order={completedOrder} onClose={() => setShowBill(false)} />
+      )}
+      {gatewayModal && (
+        <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white border-2 border-chiya-ink rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+            <span className={`inline-block px-4 py-1 rounded-full text-xs font-display font-black uppercase text-white ${
+              gatewayModal.provider === 'esewa' ? 'bg-emerald-600' : 'bg-purple-600'
+            }`}>
+              {gatewayModal.provider === 'esewa' ? 'eSewa Sandbox Gateway' : 'Khalti Sandbox Gateway'}
+            </span>
+            <h3 className="text-xl font-display font-black text-chiya-ink">
+              Pay Rs. {gatewayModal.total}
+            </h3>
+            <p className="text-xs text-chiya-ink/70">
+              Order Ref: <span className="font-mono font-bold">{gatewayModal.orderRef}</span>. Complete test verification below to mark this order as Paid.
+            </p>
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                type="button"
+                disabled={verifyingGateway}
+                onClick={handleCompleteSandboxPayment}
+                className="btn-primary py-3 justify-center text-sm"
+              >
+                {verifyingGateway ? 'Verifying...' : `Confirm ${gatewayModal.provider === 'esewa' ? 'eSewa' : 'Khalti'} Payment`}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setGatewayModal(null); setStep(3) }}
+                className="btn-outline py-2.5 justify-center text-xs"
+              >
+                Pay Later / Keep Pending
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AnimatedPage>
   )
 }

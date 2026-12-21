@@ -1,7 +1,7 @@
 import { useState, useEffect, memo, useCallback, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { m, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Plus, QrCode, ShoppingBag, SlidersHorizontal, ArrowRight, Search, Star, Sparkles } from 'lucide-react'
+import { Plus, QrCode, ShoppingBag, SlidersHorizontal, ArrowRight, Search, Star, Sparkles, Heart } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import { menuCategories, menuItems } from '../data/mockMenu'
 import { getCustomizationSchema, getDefaultOptions } from '../data/customizationSchemas'
@@ -24,7 +24,7 @@ const moodFilters = [
   { id: 'vegan', label: '🌱 Vegan / Healthy' },
 ]
 
-const MenuCard = memo(function MenuCard({ item, index, onSelect, onQuickAdd, onOpenReviews, shouldReduce, t }) {
+const MenuCard = memo(function MenuCard({ item, index, onSelect, onQuickAdd, onOpenReviews, isFavorite, onToggleFavorite, shouldReduce, t }) {
   const fadeUp = getFadeUp(shouldReduce)
   const cardHover = getCardHover(shouldReduce)
 
@@ -57,11 +57,21 @@ const MenuCard = memo(function MenuCard({ item, index, onSelect, onQuickAdd, onO
               initial={{ scale: 0, rotate: -8 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 18, delay: index * 0.05 + 0.2 }}
-              className="absolute top-2.5 right-2.5 text-[9px] font-display font-extrabold uppercase px-2.5 py-0.5 bg-chiya-pink/90 backdrop-blur-md text-white border border-white/70 rounded-full shadow-sm"
+              className="absolute top-2.5 right-12 text-[9px] font-display font-extrabold uppercase px-2.5 py-0.5 bg-chiya-pink/90 backdrop-blur-md text-white border border-white/70 rounded-full shadow-sm"
             >
               Popular
             </m.span>
           )}
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item.id)}
+            aria-label={isFavorite ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+            aria-pressed={isFavorite}
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full liquid-glass-pill text-chiya-pink hover:scale-110 transition cursor-pointer"
+          >
+            <Heart size={16} fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
           {item.tags?.length > 0 && (
             <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
               {item.tags.slice(0, 2).map((tag) => (
@@ -130,6 +140,13 @@ const Menu = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [moodFilter, setMoodFilter] = useState('all')
   const [sortBy, setSortBy] = useState('popular')
+  const [favoriteIds, setFavoriteIds] = useState(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('chiya_favorite_items') || '[]')
+      return Array.isArray(stored) ? stored : []
+    } catch { return [] }
+  })
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [loading, setLoading] = useState(!USE_MOCK)
   const [loadError, setLoadError] = useState('')
   const addItemToCart = useCartStore((state) => state.addItem)
@@ -162,6 +179,7 @@ const Menu = () => {
     const q = searchQuery.trim().toLowerCase()
     const list = items.filter((item) => {
       if (activeCategory !== 'all' && item.categoryId !== activeCategory) return false
+      if (favoritesOnly && !favoriteIds.includes(item.id)) return false
       if (q) {
         const hay = `${item.name} ${item.description} ${(item.tags || []).join(' ')}`.toLowerCase()
         if (!hay.includes(q)) return false
@@ -179,7 +197,15 @@ const Menu = () => {
     if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price)
     if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price)
     return [...list].sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)))
-  }, [items, activeCategory, searchQuery, moodFilter, sortBy])
+  }, [items, activeCategory, searchQuery, moodFilter, sortBy, favoritesOnly, favoriteIds])
+
+  const toggleFavorite = useCallback((id) => {
+    setFavoriteIds((current) => {
+      const next = current.includes(id) ? current.filter((itemId) => itemId !== id) : [...current, id]
+      localStorage.setItem('chiya_favorite_items', JSON.stringify(next))
+      return next
+    })
+  }, [])
 
   const handleReviewAdded = useCallback((legacyId, ratingAvg, ratingCount) => {
     setItems((curr) => curr.map((it) => (it.id === legacyId ? { ...it, ratingAvg, ratingCount } : it)))
@@ -309,6 +335,14 @@ const Menu = () => {
             </select>
           </div>
           <div className="flex flex-wrap gap-2 justify-center">
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((value) => !value)}
+              aria-pressed={favoritesOnly}
+              className={`px-3 py-1 rounded-full text-xs font-display font-bold border cursor-pointer transition inline-flex items-center gap-1 ${favoritesOnly ? 'bg-chiya-pink text-white border-chiya-pink' : 'bg-white/75 text-chiya-ink/75 border-chiya-ink/20 hover:border-chiya-ink'}`}
+            >
+              <Heart size={12} fill={favoritesOnly ? 'currentColor' : 'none'} /> Favorites ({favoriteIds.length})
+            </button>
             {moodFilters.map((mf) => (
               <button
                 key={mf.id}
@@ -392,6 +426,8 @@ const Menu = () => {
                 onSelect={handleSelectItem}
                 onQuickAdd={handleQuickAdd}
                 onOpenReviews={setReviewItem}
+                isFavorite={favoriteIds.includes(item.id)}
+                onToggleFavorite={toggleFavorite}
                 shouldReduce={shouldReduce}
                 t={t}
               />

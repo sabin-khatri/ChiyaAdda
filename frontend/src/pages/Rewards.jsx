@@ -1,17 +1,78 @@
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, useAnimation, useReducedMotion } from 'framer-motion'
-import { Gift, Sparkles, Trophy, Lock, Image, Download, Sliders, RefreshCw, Star } from 'lucide-react'
+import { Gift, Sparkles, Trophy, Lock, Image, Download, Sliders, Star, Coffee, RotateCcw, Search } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import useCartStore from '../store/cartStore'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import { useT } from '../data/translations'
+import { getCustomerLoyalty, getMenu, spinCustomerWheel, validatePromoCode } from '../lib/api'
+import { menuItems as mockMenuItems } from '../data/mockMenu'
 import toast from 'react-hot-toast'
 
 const Rewards = () => {
   useDocumentTitle('Chiya Rewards')
+  const t = useT()
+  const navigate = useNavigate()
+  const applyPromoDetails = useCartStore(state => state.applyPromoDetails)
   const applyPromoCode = useCartStore(state => state.applyPromoCode)
+  const addItem = useCartStore(state => state.addItem)
   const shouldReduce = useReducedMotion()
   const controls = useAnimation()
+
+  const [loyaltyPhone, setLoyaltyPhone] = useState(() => localStorage.getItem('chiya_loyalty_phone') || '')
+  const [loyaltyData, setLoyaltyData] = useState(null)
+  const [loadingLoyalty, setLoadingLoyalty] = useState(false)
+  const [catalog, setCatalog] = useState(mockMenuItems)
+
+  useEffect(() => {
+    getMenu().then(setCatalog).catch(() => {})
+  }, [])
+
+  const fetchLoyalty = async (phoneToCheck) => {
+    const clean = String(phoneToCheck || '').trim()
+    if (!/^\d{10}$/.test(clean)) {
+      toast.error('Enter a valid 10-digit phone number.')
+      return
+    }
+    localStorage.setItem('chiya_loyalty_phone', clean)
+    setLoadingLoyalty(true)
+    try {
+      const data = await getCustomerLoyalty(clean)
+      setLoyaltyData(data)
+      if (data.nextSpinAt) {
+        localStorage.setItem('chiya_last_spin', String(new Date(data.nextSpinAt).getTime() - 24 * 60 * 60 * 1000))
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not load loyalty card.')
+    } finally {
+      setLoadingLoyalty(false)
+    }
+  }
+
+  const handleReorder = (order) => {
+    const lineItems = Array.isArray(order.lineItems) && order.lineItems.length > 0
+      ? order.lineItems
+      : []
+    if (lineItems.length > 0) {
+      lineItems.forEach((it) => {
+        const matched = catalog.find((m) => m.id === it.id || m.name.toLowerCase() === String(it.name || '').toLowerCase())
+        addItem({
+          id: it.id || matched?.id || Date.now(),
+          name: it.name,
+          price: Number(it.price || matched?.price || 120),
+          image: matched?.image || '/images/masala-chiya.webp',
+          options: it.options || undefined,
+        }, it.quantity || 1)
+      })
+      toast.success('Order items added back to cart!', { icon: '🍵' })
+      navigate('/cart')
+      return
+    }
+    toast('Items copied — browse menu to customize.', { icon: '🍵' })
+    navigate('/menu')
+  }
   
   const [spinning, setSpinning] = useState(false)
   const [prize, setPrize] = useState(null)
@@ -77,24 +138,37 @@ const Rewards = () => {
     if (spinning || hasSpun || spinLimitReached) return
     setSpinning(true)
 
-    // Select a random sector that isn't 'TRY AGAIN' for better UX!
-    const winningOptions = [0, 2, 4] // 10%, 15%, 20%
-    const winIndex = winningOptions[Math.floor(Math.random() * winningOptions.length)]
+    let winIndex = [0, 2, 4][Math.floor(Math.random() * 3)]
+    let wonPrize = sectors[winIndex]
+
+    if (/^\d{10}$/.test(loyaltyPhone.trim())) {
+      try {
+        const res = await spinCustomerWheel(loyaltyPhone.trim())
+        if (res?.prize?.code) {
+          const matchedIdx = sectors.findIndex((s) => s.code === res.prize.code)
+          if (matchedIdx >= 0) winIndex = matchedIdx
+          wonPrize = { text: res.prize.label, code: res.prize.code, color: sectors[winIndex].color }
+        }
+      } catch (err) {
+        setSpinning(false)
+        toast.error(err.message || 'Daily spin already used.')
+        return
+      }
+    }
+
     const sectorAngle = 360 / sectors.length
-    
-    // Spin multiple times plus offset to target index
     const totalRotation = 360 * 5 - (winIndex * sectorAngle) - (sectorAngle / 2)
 
     if (shouldReduce) {
-      setPrize(sectors[winIndex])
-      setPromoCode(sectors[winIndex].code)
+      setPrize(wonPrize)
+      setPromoCode(wonPrize.code)
       setHasSpun(true)
       setSpinning(false)
-      
+
       localStorage.setItem('chiya_last_spin', Date.now().toString())
       setSpinLimitReached(true)
-      
-      toast.success(`You won: ${sectors[winIndex].text}!`)
+
+      toast.success(`You won: ${wonPrize.text}!`)
       return
     }
 
@@ -103,24 +177,30 @@ const Rewards = () => {
       transition: { duration: 4, ease: [0.25, 0.1, 0.25, 1] }
     })
 
-    setPrize(sectors[winIndex])
-    setPromoCode(sectors[winIndex].code)
+    setPrize(wonPrize)
+    setPromoCode(wonPrize.code)
     setHasSpun(true)
     setSpinning(false)
-    
+
     localStorage.setItem('chiya_last_spin', Date.now().toString())
     setSpinLimitReached(true)
-    
-    toast.success(`Congratulations! You won: ${sectors[winIndex].text}!`, { icon: '🎉' })
+
+    toast.success(`Congratulations! You won: ${wonPrize.text}!`, { icon: '🎉' })
   }
 
-  const handleClaim = () => {
+  const handleClaim = async () => {
     if (!promoCode) return
-    const success = applyPromoCode(promoCode)
-    if (success) {
-      toast.success(`Promo code "${promoCode}" applied to your cart!`, { icon: '🎟️' })
-    } else {
-      toast.error('Invalid promo code.')
+    try {
+      const rule = await validatePromoCode(promoCode, 500)
+      applyPromoDetails(rule)
+      toast.success(`Promo code "${rule.code}" applied to your cart!`, { icon: '🎟️' })
+    } catch {
+      const success = applyPromoCode(promoCode)
+      if (success) {
+        toast.success(`Promo code "${promoCode}" applied to your cart!`, { icon: '🎟️' })
+      } else {
+        toast.error('Invalid promo code.')
+      }
     }
   }
 
@@ -247,6 +327,97 @@ const Rewards = () => {
           <p className="text-chiya-ink/75 max-w-lg mx-auto font-sans font-medium text-sm">
             Spin the wheel once a day to win discount promo codes, or customize your own tea review cards.
           </p>
+        </div>
+
+        {/* Section 0: Customer Loyalty Stamp Card & 1-Click Reorder */}
+        <div className="bg-white border-2 border-chiya-ink rounded-[2rem] p-6 sm:p-8 shadow-[8px_8px_0px_0px_var(--color-ink)] space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-display font-black uppercase tracking-widest text-chiya-orange">{t.rewards.eyebrow}</span>
+              <h2 className="text-2xl font-display font-black text-chiya-ink flex items-center gap-2 mt-0.5">
+                <Coffee className="text-chiya-orange" size={24} /> {t.rewards.stampTitle}
+              </h2>
+              <p className="text-xs sm:text-sm text-chiya-ink/70 mt-1">{t.rewards.stampSub}</p>
+            </div>
+            <form
+              onSubmit={(e) => { e.preventDefault(); fetchLoyalty(loyaltyPhone) }}
+              className="flex gap-2 shrink-0"
+            >
+              <input
+                type="tel"
+                pattern="[0-9]{10}"
+                value={loyaltyPhone}
+                onChange={(e) => setLoyaltyPhone(e.target.value)}
+                placeholder="98XXXXXXXX"
+                className="w-40 px-3.5 py-2.5 rounded-xl border-2 border-chiya-ink text-sm font-bold"
+              />
+              <button type="submit" disabled={loadingLoyalty} className="btn-primary py-2.5 px-4 text-xs">
+                <Search size={14} /> {loadingLoyalty ? '...' : 'Check'}
+              </button>
+            </form>
+          </div>
+
+          {loyaltyData && (
+            <div className="space-y-5 pt-2 border-t border-chiya-ink/10">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-display font-black text-base text-chiya-ink">
+                    {loyaltyData.name ? `Namaste, ${loyaltyData.name}!` : `Phone: ${loyaltyData.phone}`}
+                  </p>
+                  <p className="text-xs text-chiya-ink/65">
+                    Total Orders: <strong>{loyaltyData.totalOrders}</strong> • Stamps: <strong>{loyaltyData.stamps}/{loyaltyData.stampsTarget}</strong>
+                  </p>
+                </div>
+                {loyaltyData.freeCupCredits > 0 && (
+                  <span className="px-4 py-1.5 rounded-full bg-chiya-yellow border-2 border-chiya-ink font-display font-black text-xs text-chiya-ink animate-pulse">
+                    🎉 {loyaltyData.freeCupCredits} Free Cup Ready (Rs. {loyaltyData.freeCupValue} off at Checkout!)
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2.5">
+                {Array.from({ length: loyaltyData.stampsTarget || 9 }).map((_, idx) => {
+                  const filled = idx < (loyaltyData.stamps || 0)
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-12 rounded-2xl border-2 border-chiya-ink flex items-center justify-center font-display font-black text-xs transition ${
+                        filled ? 'bg-chiya-orange text-white shadow-sm' : 'bg-chiya-cream/60 text-chiya-ink/30'
+                      }`}
+                    >
+                      {filled ? '☕' : idx + 1}
+                    </div>
+                  )
+                })}
+                <div className="h-12 rounded-2xl border-2 border-dashed border-chiya-pink bg-chiya-pink/10 flex items-center justify-center font-display font-black text-[10px] text-chiya-pink text-center px-1">
+                  FREE CUP
+                </div>
+              </div>
+
+              {loyaltyData.recentOrders?.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-sm font-display font-black text-chiya-ink">{t.rewards.historyTitle}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {loyaltyData.recentOrders.slice(0, 4).map((ord) => (
+                      <div key={ord.id} className="p-3.5 rounded-2xl border border-chiya-ink/15 bg-chiya-cream/50 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-mono font-black text-xs text-chiya-orange">{ord.id} • Rs. {ord.total}</p>
+                          <p className="text-xs text-chiya-ink/75 truncate">{ord.items}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleReorder(ord)}
+                          className="px-3 py-1.5 rounded-xl border-2 border-chiya-ink bg-white hover:bg-chiya-yellow text-xs font-display font-black inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                        >
+                          <RotateCcw size={12} /> {t.rewards.reorder}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Section 1: Spin Wheel */}
