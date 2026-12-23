@@ -27,6 +27,7 @@ const moodFilters = [
 const MenuCard = memo(function MenuCard({ item, index, onSelect, onQuickAdd, onOpenReviews, isFavorite, onToggleFavorite, shouldReduce, t }) {
   const fadeUp = getFadeUp(shouldReduce)
   const cardHover = getCardHover(shouldReduce)
+  const dietaryNotes = (item.tags || []).filter((tag) => /^(vegan|vegetarian|dairy-free)$/i.test(tag.trim()))
 
   return (
     <m.article
@@ -99,6 +100,11 @@ const MenuCard = memo(function MenuCard({ item, index, onSelect, onQuickAdd, onO
             </button>
           </div>
           <p className="text-xs sm:text-sm font-sans font-medium text-chiya-ink/65 leading-relaxed line-clamp-2">{item.description}</p>
+          {dietaryNotes.length > 0 && (
+            <p className="mt-2 text-[11px] font-bold text-emerald-800" aria-label={`Dietary notes: ${dietaryNotes.join(', ')}`}>
+              Dietary: {dietaryNotes.join(' · ')}
+            </p>
+          )}
         </div>
       </div>
       <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 flex items-center gap-2">

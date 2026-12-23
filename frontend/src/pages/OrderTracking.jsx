@@ -259,6 +259,14 @@ const OrderTracking = () => {
   const statusCopy = cancelled
     ? { title: 'Order cancelled', detail: 'Please contact Chiya Ghar Belbari if you need help with this order.', icon: XCircle }
     : stages[Math.max(currentStage, 0)]
+  const orderModeLabel = order.mode === 'delivery' ? 'delivery' : order.mode === 'dine-in' ? 'table service' : 'pickup'
+  const trackingHeadline = cancelled
+    ? 'This order was cancelled'
+    : order.status === 'Completed'
+      ? (order.mode === 'delivery' ? 'Your delivery is complete' : 'Your order is ready')
+      : order.status === 'Preparing'
+        ? 'Your order is being prepared'
+        : 'We received your order'
   const tumblerFill = cancelled ? 15 : order.status === 'Completed' ? 92 : order.status === 'Preparing' ? 66 : 34
   const tumblerColor = cancelled ? '#EF4444' : order.status === 'Completed' ? '#05C7A6' : '#FF5A1F'
 
@@ -267,7 +275,10 @@ const OrderTracking = () => {
       <div className="max-w-2xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-8">
           <span className="text-xs font-display font-black uppercase tracking-widest text-chiya-orange">Order tracking</span>
-          <h1 className="text-3xl md:text-4xl font-display font-black text-chiya-ink mt-2">Your chiya is on its way</h1>
+          <h1 className="text-3xl md:text-4xl font-display font-black text-chiya-ink mt-2">{trackingHeadline}</h1>
+          <p className="text-sm text-chiya-ink/65 mt-2">
+            {cancelled ? 'Please contact Chiya Ghar Belbari if you need help.' : order.status === 'Completed' ? `Thanks for choosing us for ${orderModeLabel}.` : `We’ll keep you updated about your ${orderModeLabel} order.`}
+          </p>
         </div>
 
         <WaterGlassCard className="p-6 sm:p-8 shadow-pop">
@@ -363,7 +374,7 @@ const OrderTracking = () => {
               </span>
             </div>
             <p className="pt-2 border-t border-chiya-ink/10 font-semibold text-chiya-ink">{order.items}</p>
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <p className="font-display font-black text-chiya-orange">Total: Rs. {order.total}</p>
               <button
                 type="button"
@@ -376,8 +387,9 @@ const OrderTracking = () => {
           </div>
         </WaterGlassCard>
         <div className="flex flex-wrap justify-between items-center gap-2 mt-4 text-xs text-chiya-ink/55">
-          <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
-            <Radio size={13} className="animate-pulse" /> Real-time kitchen updates active
+          <span className={`inline-flex items-center gap-1.5 font-bold ${USE_MOCK ? 'text-chiya-ink/55' : 'text-emerald-700'}`}>
+            <Radio size={13} className={USE_MOCK ? '' : 'animate-pulse'} />
+            {USE_MOCK ? 'Demo order status' : 'Real-time kitchen updates active'}
           </span>
           <div className="flex items-center gap-3">
             <button

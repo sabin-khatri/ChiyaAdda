@@ -242,12 +242,12 @@ const Checkout = () => {
 
         {/* Step Indicators */}
         {step < 3 && (
-          <div className="flex items-center justify-center gap-4 mb-10">
-            <span className={`px-4 py-2 rounded-full font-bold border-2 border-chiya-ink transition ${step === 1 ? 'bg-chiya-orange text-white shadow-pop' : 'bg-white text-chiya-ink'}`}>
+          <div className="flex items-center justify-center gap-2 sm:gap-4 mb-8 sm:mb-10" aria-label={`Checkout step ${step} of 2`}>
+            <span aria-current={step === 1 ? 'step' : undefined} className={`px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold border-2 border-chiya-ink transition ${step === 1 ? 'bg-chiya-orange text-white shadow-pop' : 'bg-white text-chiya-ink'}`}>
               1. Review Cart
             </span>
-            <ChevronRight className="text-chiya-ink" size={20} />
-            <span className={`px-4 py-2 rounded-full font-bold border-2 border-chiya-ink transition ${step === 2 ? 'bg-chiya-orange text-white shadow-pop' : 'bg-white text-chiya-ink'}`}>
+            <ChevronRight className="text-chiya-ink shrink-0" size={16} />
+            <span aria-current={step === 2 ? 'step' : undefined} className={`px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold border-2 border-chiya-ink transition ${step === 2 ? 'bg-chiya-orange text-white shadow-pop' : 'bg-white text-chiya-ink'}`}>
               2. Delivery & Pay
             </span>
           </div>
@@ -264,21 +264,21 @@ const Checkout = () => {
               className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start"
             >
               {/* Order review details */}
-              <div className="lg:col-span-2 bg-white border-2 border-chiya-ink rounded-card-lg p-6 shadow-pop">
+              <div className="lg:col-span-2 bg-white border-2 border-chiya-ink rounded-card-lg p-4 sm:p-6 shadow-pop">
                 <h2 className="text-xl font-display font-black mb-6">Review Items</h2>
                 <ul className="divide-y-2 divide-chiya-ink/5 space-y-4">
                   {items.map(item => (
-                    <li key={item.cartItemId} className="flex justify-between items-center py-2">
-                      <div className="flex items-start gap-4">
-                        <div className="w-16 h-16 rounded-xl border-2 border-chiya-ink overflow-hidden shadow-sm shrink-0">
+                    <li key={item.cartItemId} className="flex justify-between items-center gap-3 py-2">
+                      <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 border-chiya-ink overflow-hidden shadow-sm shrink-0">
                           <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-display font-bold text-chiya-ink">{item.name}</p>
                           <p className="text-xs font-semibold text-chiya-ink/60 mt-1">Quantity: {item.quantity}</p>
                         </div>
                       </div>
-                      <span className="font-display font-black text-chiya-ink">Rs. {item.price * item.quantity}</span>
+                      <span className="font-display font-black text-sm sm:text-base text-chiya-ink whitespace-nowrap">Rs. {item.price * item.quantity}</span>
                     </li>
                   ))}
                 </ul>
