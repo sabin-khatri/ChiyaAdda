@@ -10,7 +10,7 @@ const useAuthStore = create(persist((set) => ({
   login: async (username, password) => {
     if (USE_MOCK) {
       if (username === 'admin' && password === 'admin123') {
-        set({ isAuthenticated: true, user: { username } })
+        set({ isAuthenticated: true, user: { username, role: 'owner', displayName: 'Owner' } })
         return true
       }
       return false
