@@ -10,3 +10,13 @@ export default function requireAdmin(req, res, next) {
     return res.status(401).json({ message: 'Session expired. Please log in again.' })
   }
 }
+
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    const role = req.admin?.role || 'owner'
+    if (!roles.includes(role)) {
+      return res.status(403).json({ message: 'You do not have permission for this action.' })
+    }
+    return next()
+  }
+}

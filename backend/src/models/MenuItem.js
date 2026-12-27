@@ -11,6 +11,8 @@ const menuItemSchema = new mongoose.Schema({
   tags: { type: [String], default: [] },
   customizationId: { type: String, default: '' },
   available: { type: Boolean, default: true },
+  ratingAvg: { type: Number, default: 0, min: 0, max: 5 },
+  ratingCount: { type: Number, default: 0, min: 0 },
 }, { timestamps: true })
 
 export default mongoose.model('MenuItem', menuItemSchema)
