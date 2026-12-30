@@ -356,7 +356,7 @@ const BillReceiptModal = ({ order, onClose, initialMode = 'bill' }) => {
 
           {/* Receipt Footer */}
           <div className="pt-4 text-center space-y-1">
-            <p className="font-sans font-bold text-xs">धन्यवाद! Chiya Ghar ma pheri aunu hola ☕</p>
+            <p className="font-sans font-bold text-xs">Thank you! We hope to see you again at Chiya Ghar. ☕</p>
             <p className="text-[10px] text-[#1A1523]/60">
               Status: {receipt.status} • Printed on {new Date().toLocaleDateString('en-US')}
             </p>
