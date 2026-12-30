@@ -156,7 +156,7 @@ const Booking = () => {
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="bg-white rounded-card-lg border-2 border-chiya-ink p-8 shadow-pop space-y-8"
+              className="booking-surface bg-white rounded-card-lg border-2 border-chiya-ink p-5 sm:p-8 shadow-pop space-y-8"
             >
               <h2 className="text-2xl font-display font-black text-chiya-ink flex items-center gap-2">
                 <Calendar size={24} className="text-chiya-orange" /> Choose Date & Party Size
@@ -241,7 +241,7 @@ const Booking = () => {
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="bg-white rounded-card-lg border-2 border-chiya-ink p-8 shadow-pop"
+              className="booking-surface bg-white rounded-card-lg border-2 border-chiya-ink p-5 sm:p-8 shadow-pop"
             >
               <button
                 type="button"
@@ -336,7 +336,7 @@ const Booking = () => {
               variants={springScale}
               initial="hidden"
               animate="visible"
-              className="bg-white rounded-card-lg border-2 border-chiya-ink p-10 text-center shadow-pop max-w-md mx-auto"
+              className="booking-surface bg-white rounded-card-lg border-2 border-chiya-ink p-6 sm:p-10 text-center shadow-pop max-w-md mx-auto"
             >
               <motion.div
                 initial={{ scale: 0 }}

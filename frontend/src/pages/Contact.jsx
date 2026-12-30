@@ -63,7 +63,7 @@ const Contact = () => {
             animate={{ opacity: 1, x: 0 }}
             className="lg:col-span-1 space-y-5"
           >
-            <div className="bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
+            <div className="public-surface-card bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 bg-chiya-yellow text-chiya-ink rounded-full flex items-center justify-center mb-5 border-2 border-chiya-ink">
                 <MapPin size={24} />
               </div>
@@ -71,7 +71,7 @@ const Contact = () => {
               <p className="text-chiya-ink/70">{settings.address}</p>
             </div>
             
-            <div className="bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
+            <div className="public-surface-card bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 bg-chiya-pink text-white rounded-full flex items-center justify-center mb-5 border-2 border-chiya-ink">
                 <Phone size={24} />
               </div>
@@ -79,7 +79,7 @@ const Contact = () => {
               <p className="text-chiya-ink/70"><a className="hover:text-chiya-orange" href={`tel:${settings.phone.replaceAll(' ', '')}`}>{settings.phone}</a><br/><a className="hover:text-chiya-orange" href={`tel:${(settings.phoneAlt || '').replaceAll(' ', '')}`}>{settings.phoneAlt}</a></p>
             </div>
             
-            <div className="bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
+            <div className="public-surface-card bg-white p-6 sm:p-7 rounded-card-lg border-2 border-chiya-ink shadow-pop hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 bg-chiya-teal text-chiya-ink rounded-full flex items-center justify-center mb-5 border-2 border-chiya-ink">
                 <Clock size={24} />
               </div>
@@ -109,7 +109,7 @@ const Contact = () => {
             animate={{ opacity: 1, x: 0 }}
             className="lg:col-span-2"
           >
-            <div className="bg-white rounded-card-lg border-2 border-chiya-ink shadow-pop p-6 sm:p-10 h-full">
+            <div className="public-surface-card bg-white rounded-card-lg border-2 border-chiya-ink shadow-pop p-6 sm:p-10 h-full">
               <h2 className="text-2xl font-display font-black mb-3">Send us a message</h2>
               <p className="text-sm text-chiya-ink/60 mb-7">Questions, table events, or catering in Belbari? Send us a direct message below.</p>
               <form className="space-y-6" onSubmit={handleSubmit}>

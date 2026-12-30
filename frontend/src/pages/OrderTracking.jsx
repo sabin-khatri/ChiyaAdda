@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Check, Clock3, Coffee, Copy, PackageCheck, Printer, Radio, RotateCcw, Search, Store, Truck, UtensilsCrossed, XCircle } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Check, Clock3, Coffee, Copy, PackageCheck, Printer, Radio, RotateCcw, Search, Share2, Store, Truck, UtensilsCrossed, XCircle } from 'lucide-react'
 import AnimatedPage from '../components/layout/AnimatedPage'
 import BillReceiptModal from '../components/ui/BillReceiptModal'
 import { WaterGlassCard, WaterGlassTumbler } from '../components/ui/WaterGlassEffects'
@@ -36,6 +37,7 @@ const OrderTracking = () => {
   const [searching, setSearching] = useState(false)
   const [lookupError, setLookupError] = useState('')
   const order = USE_MOCK ? localOrder : remoteOrder
+  const reduceMotion = useReducedMotion()
   useDocumentTitle('Track Order')
 
   const copyOrderReference = async () => {
@@ -44,6 +46,25 @@ const OrderTracking = () => {
       toast.success('Order reference copied!')
     } catch {
       toast.error('Could not copy order reference.')
+    }
+  }
+
+  const shareTracking = async () => {
+    const url = `${window.location.origin}/track/${encodeURIComponent(order.id)}`
+    const shareData = {
+      title: 'Chiya Ghar order tracking',
+      text: `Track order ${order.id} at Chiya Ghar.`,
+      url,
+    }
+    try {
+      if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
+        await navigator.share(shareData)
+      } else {
+        await navigator.clipboard.writeText(url)
+        toast.success('Tracking link copied!')
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') toast.error('Could not share tracking link.')
     }
   }
 
@@ -296,6 +317,15 @@ const OrderTracking = () => {
                 >
                   <Copy size={15} />
                 </button>
+                <button
+                  type="button"
+                  onClick={shareTracking}
+                  aria-label="Share order tracking link"
+                  title="Share tracking link"
+                  className="p-1.5 rounded-lg text-chiya-ink/60 hover:text-chiya-orange hover:bg-chiya-cream transition cursor-pointer"
+                >
+                  <Share2 size={15} />
+                </button>
               </div>
               <p className="text-sm text-chiya-ink/65 mt-1">{order.customer}</p>
             </div>
@@ -334,7 +364,13 @@ const OrderTracking = () => {
                     const complete = index <= currentStage
                     const active = index === currentStage
                     return (
-                      <li key={stage.status} className="flex gap-4 items-start">
+                      <motion.li
+                        key={stage.status}
+                        initial={reduceMotion ? false : { opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.35, delay: reduceMotion ? 0 : index * 0.08 }}
+                        className="flex gap-4 items-start"
+                      >
                         <span className={`w-10 h-10 rounded-full border-2 border-chiya-ink flex items-center justify-center shrink-0 ${complete ? 'bg-chiya-orange text-white' : 'bg-chiya-cream text-chiya-ink/40'}`}>
                           <StageIcon size={18} />
                         </span>
@@ -342,7 +378,7 @@ const OrderTracking = () => {
                           <h2 className={`font-display font-black ${active ? 'text-chiya-orange' : 'text-chiya-ink'}`}>{stage.title}</h2>
                           <p className="text-sm text-chiya-ink/60 mt-0.5">{stage.detail}</p>
                         </div>
-                      </li>
+                      </motion.li>
                     )
                   })}
                 </ol>
