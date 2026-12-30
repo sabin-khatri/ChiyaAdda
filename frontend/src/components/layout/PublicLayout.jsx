@@ -11,7 +11,7 @@ import MotionProvider from '../../motion/MotionProvider'
 const PublicLayout = () => {
   return (
     <MotionProvider>
-      <div className="flex flex-col min-h-screen relative">
+      <div className="public-site flex flex-col min-h-screen relative">
         <FloatingSteam />
         <Navbar />
         <main className="flex-grow w-full relative z-10 pt-nav-offset">

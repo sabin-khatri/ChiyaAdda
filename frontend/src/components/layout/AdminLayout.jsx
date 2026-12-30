@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { LayoutDashboard, ShoppingCart, Utensils, Calendar, Mail, Settings, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight, Sparkles, Flame, Boxes } from 'lucide-react'
+import { LayoutDashboard, ShoppingCart, Utensils, Calendar, Mail, Settings, LogOut, Menu as MenuIcon, X, ChevronLeft, ChevronRight, Sparkles, Flame, Boxes, Receipt, Armchair } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useAuthStore from '../../store/authStore'
 import MotionProvider from '../../motion/MotionProvider'
 
 const navLinks = [
   { name: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Counter POS', path: '/admin/pos', icon: <Receipt size={18} />, roles: ['owner', 'cashier'] },
+  { name: 'Table Map', path: '/admin/tables', icon: <Armchair size={18} />, roles: ['owner', 'cashier'] },
   { name: 'Kitchen KDS', path: '/admin/kitchen', icon: <Flame size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
   { name: 'Orders Queue', path: '/admin/orders', icon: <ShoppingCart size={18} />, roles: ['owner', 'cashier', 'kitchen'] },
   { name: 'Table Bookings', path: '/admin/bookings', icon: <Calendar size={18} />, roles: ['owner', 'cashier'] },

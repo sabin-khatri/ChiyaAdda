@@ -3,6 +3,7 @@ import { MapPin, Phone, Mail } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { siteContent } from '../../data/siteContent'
 import useStoreSettings from '../../hooks/useStoreSettings'
+import { getShopOpenStatus } from '../../utils/shopHours'
 
 // Custom SVGs for Social Icons since lucide-react removed brand icons
 const Facebook = ({ size = 20 }) => (
@@ -19,6 +20,7 @@ const Twitter = ({ size = 20 }) => (
 
 const Footer = () => {
   const settings = useStoreSettings()
+  const openStatus = getShopOpenStatus()
   const containerVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -98,15 +100,22 @@ const Footer = () => {
           </motion.div>
 
           <motion.div variants={itemVariants}>
-            <h4 className="text-lg font-bold mb-6 text-white">Opening Hours</h4>
+            <div className="flex items-center gap-2 mb-6">
+              <h4 className="text-lg font-bold text-white">Opening Hours</h4>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-display font-black uppercase ${
+                openStatus.isOpen ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-red-500/20 text-red-300 border border-red-400/40'
+              }`}>
+                {openStatus.isOpen ? 'Open' : 'Closed'}
+              </span>
+            </div>
             <ul className="space-y-3 text-chiya-cream/75">
               <li className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-white/10 pb-2">
                 <span>Sunday - Thursday:</span>
-                <span className="font-medium text-white">7:00 AM - 9:00 PM</span>
+                <span className="font-medium text-white">{settings.hoursWeekday}</span>
               </li>
               <li className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-white/10 pb-2">
                 <span>Friday - Saturday:</span>
-                <span className="font-medium text-white">7:00 AM - 10:00 PM</span>
+                <span className="font-medium text-white">{settings.hoursWeekend}</span>
               </li>
             </ul>
           </motion.div>

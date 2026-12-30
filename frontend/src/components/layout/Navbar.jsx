@@ -1,10 +1,9 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, ShoppingCart, Calendar, Languages } from 'lucide-react'
+import { Menu, X, ShoppingCart, Calendar } from 'lucide-react'
 import { motion, AnimatePresence, animate } from 'framer-motion'
 import useCartStore from '../../store/cartStore'
-import useLangStore from '../../store/langStore'
 import { useT } from '../../data/translations'
 import useBodyScrollLock from '../../hooks/useBodyScrollLock'
 
@@ -179,8 +178,6 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const location = useLocation()
-  const lang = useLangStore((s) => s.lang)
-  const toggleLang = useLangStore((s) => s.toggleLang)
   const t = useT()
 
   const navLinks = navLinkDefs.map((def) => ({
@@ -206,6 +203,7 @@ const Navbar = () => {
 
   const isActive = (path) => location.pathname === path
   const closeMobile = () => setIsOpen(false)
+  const heroHeader = location.pathname === '/' && !isScrolled
 
   return (
     <>
@@ -213,7 +211,7 @@ const Navbar = () => {
         className={`fixed top-0 inset-x-0 z-50 safe-top w-full transition-all duration-500 ease-out ${
           isScrolled
             ? 'bg-white/95 backdrop-blur-xl shadow-[0_8px_24px_rgba(26,21,35,0.1)] border-b border-chiya-ink/10'
-            : 'bg-transparent border-b border-transparent'
+            : heroHeader ? 'bg-gradient-to-b from-black/25 to-transparent border-b border-transparent' : 'bg-transparent border-b border-transparent'
         }`}
       >
         <nav
@@ -230,7 +228,7 @@ const Navbar = () => {
               className="h-8 sm:h-9 w-auto shrink-0"
               onError={(e) => { e.target.style.display = 'none' }}
             />
-            <span className="font-display text-base sm:text-lg font-extrabold text-chiya-ink tracking-tight truncate">
+            <span className={`font-display text-base sm:text-lg font-extrabold tracking-tight truncate ${heroHeader ? 'text-white' : 'text-chiya-ink'}`}>
               Chiya-Ghar
             </span>
           </Link>
@@ -242,21 +240,11 @@ const Navbar = () => {
 
           {/* Actions */}
           <div className="flex items-center gap-2 sm:gap-3 justify-self-end">
-            <button
-              type="button"
-              onClick={toggleLang}
-              title={lang === 'en' ? 'नेपाली भाषामा हेर्नुहोस्' : 'Switch to English'}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-display font-black bg-chiya-cream/70 border border-chiya-ink/15 text-chiya-ink hover:bg-chiya-yellow/60 transition cursor-pointer"
-            >
-              <Languages size={13} />
-              <span>{lang === 'en' ? 'ने' : 'EN'}</span>
-            </button>
-
             <CartButton count={cartItemsCount} />
 
             <Link
               to="/booking"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-display font-black bg-chiya-orange hover:bg-chiya-pink text-white rounded-full transition-all shadow-[0_4px_14px_rgba(255,90,31,0.25)] hover:scale-[1.02] active:scale-100"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-display font-black rounded-full transition-all hover:scale-[1.02] active:scale-100 ${heroHeader ? 'bg-[#e9bd75] hover:bg-[#f5d493] text-[#282319]' : 'bg-chiya-orange hover:bg-chiya-pink text-white shadow-[0_4px_14px_rgba(255,90,31,0.25)]'}`}
             >
               <Calendar size={14} /> {t.nav.bookTable}
             </Link>
@@ -266,7 +254,7 @@ const Navbar = () => {
               onClick={() => setIsOpen(true)}
               aria-label="Open menu"
               aria-expanded={isOpen}
-              className="lg:hidden p-2 rounded-full text-chiya-ink hover:text-chiya-orange hover:bg-chiya-cream/80 transition-colors cursor-pointer"
+              className={`lg:hidden p-2 rounded-full transition-colors cursor-pointer ${heroHeader ? 'text-white hover:bg-white/15' : 'text-chiya-ink hover:text-chiya-orange hover:bg-chiya-cream/80'}`}
             >
               <Menu size={22} />
             </button>
