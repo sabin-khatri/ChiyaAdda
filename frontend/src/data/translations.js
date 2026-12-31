@@ -1,5 +1,3 @@
-import useLangStore from '../store/langStore'
-
 export const translations = {
   en: {
     nav: {
@@ -82,92 +80,9 @@ export const translations = {
       subtitle: 'Quick menu access & offline support on your phone.',
       install: 'Install',
     },
-  },
-  ne: {
-    nav: {
-      home: 'गृहपृष्ठ',
-      menu: 'मेनु',
-      track: 'अर्डर ट्र्याक',
-      brew: 'चिया ल्याब',
-      rewards: 'रिवार्ड',
-      about: 'हाम्रो बारेमा',
-      gallery: 'ग्यालेरी',
-      contact: 'सम्पर्क',
-      bookTable: 'टेबल बुक',
-    },
-    home: {
-      badge: 'चिया घर बेलबारीमा स्वागत छ',
-      titlePrefix: 'स्वाद र',
-      titleAccent: 'परम्परा',
-      description: 'असली नेपाली चिया संस्कृतिको न्यानो अनुभव लिनुहोस्। हरेक कपमा इलामको चिया बगान र ताजा मसलाको कथा छ।',
-      exploreMenu: 'मेनु हेर्नुहोस्',
-      ourStory: 'हाम्रो कथा',
-      todaysSpecial: 'आजको विशेष र कम्बो',
-      comboHeading: 'बेलबारी कम्बो अफर',
-      comboSub: 'तातो नेपाली चिया र ताजा खाजा सँगै अर्डर गर्दा थप बचत गर्नुहोस्।',
-      addCombo: 'कम्बो थप्नुहोस्',
-    },
-    menu: {
-      eyebrow: 'बेलबारी भान्साबाट ताजा',
-      title: 'चिया र खाजा मेनु',
-      searchPlaceholder: 'चिया, मःम, समोसा, कफी खोज्नुहोस्...',
-      allCategories: 'सबै',
-      sortPopular: 'लोकप्रिय पहिले',
-      sortLowHigh: 'मूल्य: कम देखि बढी',
-      sortHighLow: 'मूल्य: बढी देखि कम',
-      reviews: 'समीक्षा',
-      customize: 'छनौट',
-      add: 'थप्नुहोस्',
-      combosTitle: 'कम्बो अफरहरू',
-      noResults: 'तपाईंले खोज्नुभएको परिकार भेटिएन।',
-    },
-    cart: {
-      title: 'तपाईंको कार्ट',
-      empty: 'तपाईंको कार्ट खाली छ',
-      browse: 'मेनु हेर्नुहोस्',
-      summary: 'अर्डर सारांश',
-      fulfillment: 'सेवाको प्रकार',
-      pickup: 'पिकअप',
-      delivery: 'डेलिभरी',
-      dineIn: 'टेबलमै',
-      promoPlaceholder: 'प्रोमो कोड हाल्नुहोस्',
-      apply: 'लागू गर्नुहोस्',
-      proceed: 'चेकआउटमा जानुहोस्',
-    },
-    checkout: {
-      title: 'चेकआउट',
-      reviewItems: 'सामान जाँच',
-      guestDetails: 'ठेगाना र भुक्तानी',
-      placeOrder: 'अर्डर पक्का गर्नुहोस्',
-      payWithEsewa: 'eSewa बाट तिर्नुहोस्',
-      payWithKhalti: 'Khalti बाट तिर्नुहोस्',
-      payWithQr: 'Fonepay / QR स्क्यान',
-      payCod: 'नगद (डेलिभरी / काउन्टर)',
-    },
-    track: {
-      eyebrow: 'प्रत्यक्ष अर्डर स्थिति',
-      title: 'तपाईंको चिया ट्र्याक गर्नुहोस्',
-      subtitle: 'अर्डर नम्बर (ORD-...) वा १० अंकको फोन नम्बर राख्नुहोस्।',
-      trackBtn: 'खोज्नुहोस्',
-      liveConnected: 'प्रत्यक्ष अपडेट सक्रिय छ',
-    },
-    rewards: {
-      eyebrow: 'चिया रिवार्ड र स्ट्याम्प',
-      title: 'स्पिन, स्ट्याम्प र बचत',
-      stampTitle: '९ कप चिया स्ट्याम्प कार्ड',
-      stampSub: 'आफ्नो फोन नम्बरबाट ९ कप अर्डर गर्नुहोस् र १०औं कप निःशुल्क पाउनुहोस्!',
-      historyTitle: 'तपाईंको पुराना अर्डर र १-क्लिक रिअर्डर',
-      reorder: 'फेरि अर्डर',
-    },
-    pwa: {
-      title: 'चिया घर एप राख्नुहोस्',
-      subtitle: 'छिटो मेनु हेर्न र अफलाइन चलाउन फोनमा इन्स्टल गर्नुहोस्।',
-      install: 'इन्स्टल',
-    },
-  },
+  }
 }
 
 export function useT() {
-  const lang = useLangStore((s) => s.lang)
-  return translations[lang] || translations.en
+  return translations.en
 }
